@@ -273,7 +273,7 @@ PRICES = {
     **{k: v["price"] for k, v in SERVICES.items()},
     "seo_month": SERVICES["seo"]["extra_price"]["price"],
     "motion_system": SERVICES["motion"]["extra_price"]["price"],
-    "web_term": SERVICES["web"]["term"],
+    "web_term": _PACKS[0]["term"],
     "pack": _PACKS[0]["amount"], "pack_pro": _PACKS[1]["amount"], "pack_pro_term": _PACKS[1]["term"],
 }
 
@@ -291,7 +291,9 @@ def fill(v):
 
 _PG = load("pages.json")
 PAGES_UPDATED = _PG["updated"]
-SERVICE_PAGES = {p["file"]: p for p in fill(_PG)["pages"]}
+PRICES = {k: v.replace(" ", "\u00a0") for k, v in PRICES.items()}  # a price never wraps mid-number
+SERVICE_PAGES = {p["file"]: dict(p, title=p["title"].replace("\u00a0", " "), desc=p["desc"].replace("\u00a0", " "))
+                 for p in fill(_PG)["pages"]}
 CASES = {c["slug"]: c for c in load("portfolio.json")["cases"]}
 
 PAGE_PATHS = {"index.html": "", "portfolio.html": "portfolio.html", "contacts.html": "contacts.html",
@@ -306,9 +308,9 @@ def offer(price):
 
 def service_graph(p, base, url):
     plain = lambda t: re.sub(r"<[^>]+>", "", t)
-    offers = [offer(SERVICES[p["service"]]["price"])]
-    if p["service"] == "web":
-        offers = [dict(offer(k["amount"]), name=k["title"]) for k in _PACKS]
+    offers = [offer(p.get("price") or SERVICES[p["service"]]["price"])]
+    if p["file"] == "stvorennya-saitiv.html":
+        offers = [dict(offers[0], name="Сайт")] + [dict(offer(k["amount"]), name=k["title"]) for k in _PACKS]
     if p["service"] == "bots":
         offers = [dict(offers[0], name="Telegram-бот"), dict(offer(PRICES["miniapp"]), name="Telegram Mini App")]
     return [
@@ -377,7 +379,7 @@ def build_index():
     return (
         head("SkyBreeze — Створення сайтів та Google Ads для бізнесу",
              "Створюємо сучасні сайти для бізнесу, налаштовуємо Google Ads та створюємо "
-             "motion-дизайн. Аналіз ніші, розробка, запуск і оптимізація під ключ. Від 9 999 ₴.")
+             "motion-дизайн. Аналіз ніші, розробка, запуск під ключ. Сайт — 4 980 ₴, з рекламою — 9 999 ₴.")
         + nav("index.html")
         + '\n  <main id="main">\n'
         + part("hero.html") + part("strip.html")
@@ -392,7 +394,7 @@ def build_index():
 
 def build_portfolio():
     return (
-        head("Портфоліо — SkyBreeze",
+        head("Портфоліо: приклади сайтів для бізнесу — SkyBreeze",
              "Роботи SkyBreeze: сайти для бізнесу, e-commerce, медіакіти та лендинги "
              "з налаштованою рекламою Google Ads.")
         + nav("portfolio.html")
@@ -421,7 +423,7 @@ def build_service(name):
         blocks.append(f'          <section class="prose__block"><h2>{sec["h2"]}</h2><div>{body}</div></section>')
     gets = "".join(f'<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" '
                    f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.5 4 4 8-9"/></svg>'
-                   f'<span>{g}</span></li>' for g in SERVICES[p["service"]]["gets"])
+                   f'<span>{g}</span></li>' for g in p.get("gets") or SERVICES[p["service"]]["gets"])
     steps = NL.join(f'''          <li class="flow__item">
             <span class="flow__num">{i:02d}</span>
             <div><h3>{h}</h3><p>{d}</p></div>
@@ -431,7 +433,7 @@ def build_service(name):
             <div class="faq__a" id="faq-a{i}" role="region" aria-labelledby="faq-q{i}"><div><p>{q["a"]}</p></div></div>
           </div>''' for i, q in enumerate(p["faq"], 1))
     cards = NL.join(f'''          <article class="work">
-            <div class="work__shot"><img src="public/assets/screenshots/{c["slug"]}.webp" alt="{c["name"]} — проєкт SkyBreeze" loading="lazy" /></div>
+            <div class="work__shot"><img src="public/assets/screenshots/sm/{c["slug"]}.webp" width="960" height="600" alt="{c["name"]} — проєкт SkyBreeze" loading="lazy" /></div>
             <div class="work__body"><span class="work__tag">{c["tag"]}</span><h3>{c["name"]}</h3><p class="small">{c["result"]}</p>
               <a class="work__live" href="{c["live"]}" target="_blank" rel="noopener">Дивитися сайт</a></div>
           </article>''' for c in (CASES[x] for x in p["cases"] if x in CASES))
@@ -450,21 +452,34 @@ def build_service(name):
         mini = (f'          <section class="prose__block" id="mini-app"><h2>Telegram Mini App</h2><div><p>{m["what"]}</p>'
                 "<ul>" + "".join(f"<li>{g}</li>" for g in m["gets"]) + "</ul></div></section>" + NL)
     others = "".join(f'<a href="{f}">{o["short"]}</a>' for f, o in SERVICE_PAGES.items() if f != name)
-    price = SERVICES[p["service"]]["price"]
+    c = p["card"]
+    price = c["price"]
+    cta_text = p.get("cta") or SERVICES[p["service"]]["cta"]
+    tick = ('<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+            'stroke-linejoin="round" aria-hidden="true"><path d="m4 10.5 4 4 8-9"/></svg>')
+    card_items = "".join(f"<li>{tick}<span>{i}</span></li>" for i in c["items"])
     bar = TAIL.replace("<span>Сайт + Google Ads</span><strong>9 999 ₴</strong>",
                        f'<span>{p["short"]}</span><strong>{price}</strong>')
     return (
         head(p["title"], p["desc"]) + nav(name) + f'''
   <main id="main">
-    <section class="page-head band band--dark" data-nav-dark>
+    <section class="page-head page-head--service band band--dark" data-nav-dark>
       <div class="shell">
+        <div class="page-head__main">
         <nav class="crumbs" aria-label="Навігаційний ланцюжок"><a href="index.html">Головна</a><span aria-hidden="true">/</span><span aria-current="page">{p["short"]}</span></nav>
         <h1>{p["h1"]} <span class="tt">{p["h1_2"]}</span></h1>
         <p class="lead">{p["lead"]}</p>
         <div class="page-head__actions">
-          <button class="btn btn--primary btn--lg" {order}>{SERVICES[p["service"]]["cta"]} <span class="btn__arrow">→</span></button>
+          <button class="btn btn--primary btn--lg" {order}>{cta_text} <span class="btn__arrow">→</span></button>
           <a class="btn btn--line-ink btn--lg" href="{SITE["telegram_url"]}" target="_blank" rel="noopener">Написати в Telegram</a>
         </div>
+        </div>
+        <aside class="offer" aria-label="Ціна">
+          <p class="offer__title">{c["title"]}</p>
+          <p class="offer__price"><strong>{c["price"]}</strong><span>{c["term"]}</span></p>
+          <ul class="checklist">{card_items}</ul>
+          <p class="offer__alt">{c["alt"]}</p>
+        </aside>
       </div>
     </section>
 
@@ -619,7 +634,7 @@ def build_contacts():
     </section>
 '''
     return (
-        head("Зв'язатися з нами — SkyBreeze",
+        head("Контакти: замовити сайт або рекламу — SkyBreeze",
              "Напишіть SkyBreeze: безкоштовна консультація, аналіз ніші та розрахунок "
              "вартості сайту й Google Ads.")
         + nav("contacts.html")

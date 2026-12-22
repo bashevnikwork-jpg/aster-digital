@@ -1,3 +1,22 @@
 {
-  "_help": "Code-level overrides that WIN over the Google Sheet (never reverted by sync). Add entries per content file with dotted paths; numbers index lists (zero-based). Example: \"services.json\": { \"items.1.price\": \"4 999 ₴\" }. The _help key is ignored. See siteload.py."
+  "_help": "Code-level overrides that WIN over the Google Sheet (never reverted by sync). Add entries per content file with dotted paths; numbers index lists (zero-based). Example: \"services.json\": { \"items.1.price\": \"4 999 ₴\" }. The _help key is ignored. See siteload.py.",
+  "services.json": {
+    "items.0.price": "4 980 ₴",
+    "items.0.term": "сайт без реклами, 3–7 днів",
+    "items.0.extra_price": {
+      "label": "Сайт + Google Ads",
+      "price": "9 999 ₴",
+      "desc": "Аналіз ніші та конкурентів, сайт, налаштування Google Ads, запуск першої кампанії та 7 днів супроводу."
+    }
+  },
+  "faq.json": {
+    "items.0.a": "Сайт без реклами — 4 980 ₴, сайт + Google Ads — 9 999 ₴, складніший проєкт із рекламою — 18 999 ₴. Ціна фіксована: ви знаєте суму до старту.",
+    "items.3.a": "Так, сайт без реклами коштує 4 980 ₴. Також можна замовити тільки рекламу на вже існуючий сайт або тільки motion-анімації."
+  },
+  "motion.json": {
+    "cards.0.price": "від 4 980 ₴"
+  },
+  "sections.json": {
+    "hero.pill": "Сайт — 4 980 ₴ · з Google Ads — 9 999 ₴ · 3–7 днів"
+  }
 }

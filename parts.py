@@ -21,7 +21,9 @@ OUT.mkdir(exist_ok=True)
 
 SECT = load("sections.json")
 # service id -> its own landing page (content/pages.json)
-PAGE_OF = {p["service"]: p["file"] for p in load("pages.json")["pages"]}
+PAGE_OF = {}
+for p in load("pages.json")["pages"]:
+    PAGE_OF.setdefault(p["service"], p["file"])  # first page listed is the main one
 PAGE_OF["miniapp"] = PAGE_OF["bots"] + "#mini-app"
 MORE_OF = {"web": "Детальніше про створення сайтів", "ads": "Детальніше про Google Ads",
            "motion": "Детальніше про анімацію логотипу", "seo": "Детальніше про SEO просування",
@@ -577,7 +579,7 @@ def work_card(c):
                 f'<video src="{clip}" autoplay muted loop playsinline preload="metadata" '
                 f'aria-label="{n} — запис сайту"></video></div>')
     else:
-        shot = (f'<div class="work__shot"><img src="public/assets/screenshots/{slug}.webp" '
+        shot = (f'<div class="work__shot"><img src="public/assets/screenshots/sm/{slug}.webp" width="960" height="600" '
                 f'alt="{n} — проєкт SkyBreeze" loading="{l}" /></div>')
     # A "view the site" link under the case when the project is live.
     cta = (f'\n              <a class="work__live" href="{live}" target="_blank" rel="noopener">Дивитися сайт {EXT}</a>'
