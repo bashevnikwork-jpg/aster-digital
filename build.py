@@ -738,7 +738,7 @@ def build_index():
     )
 
 
-CASE_PAGE = {"ashad": "sait-dlya-salonu-krasy.html", "ferdinant": "internet-magazyn.html", "formulaoil": "sait-dlya-avtoservisu.html",
+CASE_PAGE = {"loodgieter": "stvorennya-saitiv.html", "ferdinant": "internet-magazyn.html", "formulaoil": "sait-dlya-avtoservisu.html",
              "sapsan": "sait-dlya-hoteliu.html", "jaydee": "landing.html"}
 
 
@@ -768,7 +768,7 @@ def portfolio_body():
 def build_portfolio():
     return (
         head("Портфоліо: приклади сайтів для бізнесу — SkyBreeze",
-             "Приклади сайтів SkyBreeze: автосервіс, барбершопи, база відпочинку, медіакіт. Задача, рішення і посилання на живий сайт у кожному проєкті.")
+             "Приклади сайтів SkyBreeze: автосервіс, барбершоп, сантехнік у Бельгії, база відпочинку. Задача, рішення і посилання на живий сайт у кожному проєкті.")
         + nav("portfolio.html")
         + '\n  <main id="main">\n' + portfolio_body()
         + cta()

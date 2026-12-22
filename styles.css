@@ -1080,7 +1080,7 @@ strong, .em { color: var(--text); font-weight: 600; }
 .show__media .shot__phone { right: 6%; bottom: -14%; border-width: 3px; transition: transform 0.6s var(--ease); }
 .show:hover .shot__desk { transform: translateY(-4px); }
 .show:hover .shot__phone { transform: translateY(-12px); }
-.shot--sapsan { background: #DCE8F2; } .shot--formulaoil { background: #E9E4DA; } .shot--ferdinant { background: #DDDFE3; } .shot--ashad { background: #EFE6D6; } .shot--jaydee { background: #E8E8EA; }
+.shot--sapsan { background: #DCE8F2; } .shot--formulaoil { background: #E9E4DA; } .shot--ferdinant { background: #DDDFE3; } .shot--loodgieter { background: #DDE4EC; } .shot--jaydee { background: #E8E8EA; }
 .show__body { display: flex; flex-direction: column; flex: 1; padding: clamp(22px, 2.2vw, 32px); }
 .show__body .work__tag { color: var(--accent-strong); letter-spacing: 0; text-transform: none; font-size: 0.875rem; }
 .show__body h3 { margin: 6px 0 8px; font-size: 1.5rem; letter-spacing: -0.035em; }

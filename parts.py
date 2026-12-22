@@ -29,7 +29,7 @@ PAGE_OF = {}
 for p in load("pages.json")["pages"]:
     PAGE_OF.setdefault(p["service"], p["file"])  # first page listed is the main one
 # case -> the page about the same kind of site
-CASE_PAGE = {"ashad": ("sait-dlya-salonu-krasy.html", "Сайт для салону чи барбершопу"),
+CASE_PAGE = {"loodgieter": ("stvorennya-saitiv.html", "Сайт під ключ"),
              "ferdinant": ("sait-dlya-salonu-krasy.html", "Сайт для салону чи барбершопу"),
              "formulaoil": ("sait-dlya-avtoservisu.html", "Сайт для автосервісу"),
              "sapsan": ("sait-dlya-hoteliu.html", "Сайт для готелю"),
