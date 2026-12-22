@@ -24,7 +24,12 @@ SECT = load("sections.json")
 PAGE_OF = {}
 for p in load("pages.json")["pages"]:
     PAGE_OF.setdefault(p["service"], p["file"])  # first page listed is the main one
-PAGE_OF["miniapp"] = PAGE_OF["bots"] + "#mini-app"
+# case -> the page about the same kind of site
+CASE_PAGE = {"ashad": ("sait-dlya-salonu-krasy.html", "Сайт для салону чи барбершопу"),
+             "ferdinant": ("sait-dlya-salonu-krasy.html", "Сайт для салону чи барбершопу"),
+             "formulaoil": ("sait-dlya-avtoservisu.html", "Сайт для автосервісу"),
+             "sapsan": ("sait-dlya-hoteliu.html", "Сайт для готелю"),
+             "jaydee": ("landing.html", "Лендінг під ключ")}
 MORE_OF = {"web": "Детальніше про створення сайтів", "ads": "Детальніше про Google Ads",
            "motion": "Детальніше про анімацію логотипу", "seo": "Детальніше про SEO просування",
            "bots": "Детальніше про Telegram-ботів", "miniapp": "Детальніше про Mini App"}
@@ -584,6 +589,8 @@ def work_card(c):
     # A "view the site" link under the case when the project is live.
     cta = (f'\n              <a class="work__live" href="{live}" target="_blank" rel="noopener">Дивитися сайт {EXT}</a>'
            if live else '')
+    if slug in CASE_PAGE:
+        cta += f'\n              <a class="work__more" href="{CASE_PAGE[slug][0]}">{CASE_PAGE[slug][1]}: ціна →</a>'
     return f'''          <article class="work" data-reveal>
             {shot}
             <div class="work__body">

@@ -155,28 +155,25 @@ def footer():
           <button class="btn btn--primary" data-modal-open>{SITE["cta_button"]} <span class="btn__arrow">→</span></button>
         </div>
         <div class="footer__col">
-          <h4>Сайт</h4>
-          <a href="index.html">Головна сторінка</a>
-          <a href="index.html#services">Наші послуги</a>
-          <a href="index.html#mission">Місія</a>
-          <a href="index.html#packages">Пакети</a>
-          <a href="portfolio.html">Портфоліо</a>
+          <h4>Сайти</h4>
+{NL.join(f'          <a href="{x}">{SERVICE_PAGES[x]["short"]}</a>' for x in FOOT_SITES)}
         </div>
         <div class="footer__col">
           <h4>Послуги</h4>
-          <a href="stvorennya-saitiv.html">Створення сайтів</a>
-          <a href="google-ads.html">Google Ads</a>
-          <a href="motion-design.html">Motion Design</a>
-          <a href="seo.html">SEO-оптимізація</a>
-          <a href="telegram-bot.html">Telegram-боти</a>
-          <a href="telegram-bot.html#mini-app">Telegram Mini App</a>
+{NL.join(f'          <a href="{x}">{SERVICE_PAGES[x]["short"]}</a>' for x in FOOT_SERVICES)}
+          <a href="index.html#packages">Пакети та ціни</a>
+        </div>
+        <div class="footer__col">
+          <h4>Поради</h4>
+{NL.join(f'          <a href="{x}">{g["short"]}</a>' for x, g in GUIDES.items())}
         </div>
         <div class="footer__col">
           <h4>Контакти</h4>
-          <a href="mailto:{SITE["email"]}">{SITE["email"]}</a>
-          <a href="{SITE["telegram_url"]}" target="_blank" rel="noopener">Telegram</a>
           <a href="tel:{SITE["phone_href"]}">{SITE["phone"]}</a>
+          <a href="{SITE["telegram_url"]}" target="_blank" rel="noopener">Telegram</a>
+          <a href="mailto:{SITE["email"]}">{SITE["email"]}</a>
           <a href="contacts.html">Форма заявки</a>
+          <a href="portfolio.html">Портфоліо</a>
         </div>
       </div>
       <div class="footer__bottom">
@@ -294,10 +291,16 @@ PAGES_UPDATED = _PG["updated"]
 PRICES = {k: v.replace(" ", "\u00a0") for k, v in PRICES.items()}  # a price never wraps mid-number
 SERVICE_PAGES = {p["file"]: dict(p, title=p["title"].replace("\u00a0", " "), desc=p["desc"].replace("\u00a0", " "))
                  for p in fill(_PG)["pages"]}
+FOOT_SERVICES = [f for f, p in SERVICE_PAGES.items() if p["service"] != "web"]
+FOOT_SITES = [f for f, p in SERVICE_PAGES.items() if p["service"] == "web"]
+_GD = load("guides.json")
+GUIDES = {g["file"]: dict(g, title=g["title"].replace("\u00a0", " "), desc=g["desc"].replace("\u00a0", " "))
+          for g in fill(_GD)["items"]}
+HUB = "porady.html"
 CASES = {c["slug"]: c for c in load("portfolio.json")["cases"]}
 
 PAGE_PATHS = {"index.html": "", "portfolio.html": "portfolio.html", "contacts.html": "contacts.html",
-              **{f: f for f in SERVICE_PAGES}}
+              **{f: f for f in SERVICE_PAGES}, HUB: HUB, **{f: f for f in GUIDES}}
 
 
 def offer(price):
@@ -311,8 +314,6 @@ def service_graph(p, base, url):
     offers = [offer(p.get("price") or SERVICES[p["service"]]["price"])]
     if p["file"] == "stvorennya-saitiv.html":
         offers = [dict(offers[0], name="Сайт")] + [dict(offer(k["amount"]), name=k["title"]) for k in _PACKS]
-    if p["service"] == "bots":
-        offers = [dict(offers[0], name="Telegram-бот"), dict(offer(PRICES["miniapp"]), name="Telegram Mini App")]
     return [
         {"@type": "WebPage", "@id": url + "#page", "url": url, "name": p["title"], "description": p["desc"],
          "inLanguage": SITE["lang"], "dateModified": PAGES_UPDATED, "about": {"@id": url + "#service"}},
@@ -325,6 +326,23 @@ def service_graph(p, base, url):
         {"@type": "FAQPage", "@id": url + "#faq", "mainEntity": [
             {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": plain(i["a"])}}
             for i in p["faq"]]},
+    ]
+
+
+def guide_graph(g, base, url):
+    plain = lambda t: re.sub(r"<[^>]+>", "", t)
+    return [
+        {"@type": "Article", "@id": url + "#article", "headline": g["h1"], "description": g["desc"],
+         "url": url, "mainEntityOfPage": url, "image": base + "public/brand/og.png", "inLanguage": SITE["lang"],
+         "datePublished": g.get("published", _GD["published"]), "dateModified": g.get("updated", _GD["updated"]),
+         "author": {"@id": base + "#org"}, "publisher": {"@id": base + "#org"}},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Головна", "item": base},
+            {"@type": "ListItem", "position": 2, "name": "Поради", "item": base + HUB},
+            {"@type": "ListItem", "position": 3, "name": g["short"], "item": url}]},
+        {"@type": "FAQPage", "@id": url + "#faq", "mainEntity": [
+            {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": plain(i["a"])}}
+            for i in g["faq"]]},
     ]
 
 
@@ -342,6 +360,8 @@ def seo(name, html):
         "description": SITE["footer"]["about"], "telephone": SITE["phone_href"], "email": SITE["email"],
         "address": {"@type": "PostalAddress", "addressLocality": "Київ", "addressCountry": "UA"},
         "areaServed": {"@type": "Country", "name": "Україна"}, "sameAs": [SITE["telegram_url"]],
+        "priceRange": f'{PRICES["web"]} – {PRICES["pack_pro"]}',
+        "knowsAbout": [p["short"] for p in SERVICE_PAGES.values() if "Біла Церква" not in p["short"]],
     }]
     if name == "index.html":
         graph.append({"@type": "WebSite", "@id": base + "#website", "url": base, "name": SITE["brand"],
@@ -351,6 +371,9 @@ def seo(name, html):
             for i in load("faq.json")["items"]]})
     if name in SERVICE_PAGES:
         graph += service_graph(SERVICE_PAGES[name], base, url)
+    if name in GUIDES:
+        graph += guide_graph(GUIDES[name], base, url)
+        html = html.replace('<meta property="og:type" content="website" />', '<meta property="og:type" content="article" />', 1)
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
     verify = '  <meta name="google-site-verification" content="Z7uyYjRQ8F4qOd7Nu0nrORZaXLGE4guAdWhJu_nKBUA" />' + NL
     tags = (verify if name == "index.html" else "") + (f'  <link rel="canonical" href="{url}" />{NL}'
@@ -360,7 +383,7 @@ def seo(name, html):
 
 def build_crawl_files():
     base = f'https://{SITE["domain"]}/'
-    urls = "".join(f"  <url><loc>{base}{p}</loc></url>{NL}" for p in PAGE_PATHS.values())
+    urls = "".join(f"  <url><loc>{base}{p}</loc><lastmod>{_GD['updated'] if p in GUIDES else PAGES_UPDATED}</lastmod></url>{NL}" for p in PAGE_PATHS.values())
     (ROOT / "sitemap.xml").write_text(
         f'<?xml version="1.0" encoding="UTF-8"?>{NL}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{NL}{urls}</urlset>{NL}',
         encoding="utf-8")
@@ -371,22 +394,180 @@ def build_crawl_files():
         f'# {SITE["brand"]}{NL}{NL}> {SITE["footer"]["about"]} {SITE["footer"]["location"]}.{NL}{NL}'
         f'## Сторінки{NL}- [Головна]({base}){NL}- [Портфоліо]({base}portfolio.html){NL}- [Контакти]({base}contacts.html){NL}{NL}'
         f'## Послуги{NL}{services}{NL}'
+        f'## Поради{NL}' + "".join(f'- [{g["h1"]}]({base}{f}): {g["desc"]}{NL}' for f, g in GUIDES.items()) + NL +
         f'## Контакти{NL}- Телефон: {SITE["phone"]}{NL}- Email: {SITE["email"]}{NL}- Telegram: {SITE["telegram_url"]}{NL}{NL}'
         f'## Часті запитання{NL}{NL}{faq}', encoding="utf-8")
 
 
+def plain_price(t):
+    return fill(t).replace("\u00a0", " ")
+
+
+def tiles(items):
+    """Linked tiles: (href, title, text, small label)."""
+    return NL.join(f'''          <a class="tile" href="{h}"><span class="tile__title">{t}</span><span class="tile__text">{x}</span><span class="tile__foot"><span>{s}</span><span aria-hidden="true">→</span></span></a>''' for h, t, x, s in items)
+
+
+SITE_TILES = {
+    "landing.html": "Одна послуга чи товар і швидкий старт реклами",
+    "sait-vizytka.html": "Коротко про вас, послуги, ціни та контакти",
+    "korporatyvnyi-sait.html": "Кілька напрямів, окрема сторінка для кожного",
+    "internet-magazyn.html": "Каталог, кошик і замовлення онлайн",
+    "sait-dlya-salonu-krasy.html": "Послуги, майстри та запис",
+    "sait-dlya-avtoservisu.html": "Ціни, дзвінок і запис на час",
+    "sait-dlya-hoteliu.html": "Номери, галерея та бронювання",
+}
+
+
+def home_sites():
+    items = [(f, SERVICE_PAGES[f]["short"], x, SERVICE_PAGES[f]["card"]["price"]) for f, x in SITE_TILES.items()]
+    items.append(("stvorennya-saitiv.html", "Не знаєте, що обрати?", "Порівняйте всі варіанти та ціни на одній сторінці", "Порівняти"))
+    return f'''
+    <section class="section band band--light rule" id="sites">
+      <div class="shell"><div class="head" data-reveal><span class="tag">Види сайтів</span>
+        <h2>Який сайт вам потрібен? <span class="tt">Оберіть свій варіант.</span></h2></div></div>
+      <div class="shell shell--bleed"><div class="tiles">
+{tiles(items)}
+      </div></div>
+    </section>
+'''
+
+
+def home_guides():
+    items = [(f, g["short"], g["card"], "Читати") for f, g in list(GUIDES.items())[:4]]
+    return f'''
+    <section class="section band band--light rule" id="guides">
+      <div class="shell"><div class="head" data-reveal><span class="tag">Поради</span>
+        <h2>Розберіться перед замовленням. <span class="tt">Ціни та поради простими словами.</span></h2></div></div>
+      <div class="shell shell--bleed"><div class="tiles">
+{tiles(items)}
+      </div></div>
+      <div class="shell"><a class="section-link" href="{HUB}"><span>Усі поради</span><span class="arrow-loop">→</span></a></div>
+    </section>
+'''
+
+
+def table_html(t):
+    esc = lambda x: x.replace('"', "&quot;")
+    thead = "".join(f'<th scope="col">{h}</th>' if h else "<td></td>" for h in t["head"])
+    rows = "".join('<tr><th scope="row">' + r[0] + "</th>"
+                   + "".join(f'<td data-label="{esc(h)}">{c}</td>' for h, c in zip(t["head"][1:], r[1:])) + "</tr>"
+                   for r in t["rows"])
+    return f'<table class="ptable"><thead><tr>{thead}</tr></thead><tbody>{rows}</tbody></table>'
+
+
+def faq_html(items):
+    return NL.join(f'''          <div class="faq__item">
+            <h3><button class="faq__q" aria-expanded="false" aria-controls="faq-a{i}" id="faq-q{i}">{q["q"]}<span class="faq__icon" aria-hidden="true"></span></button></h3>
+            <div class="faq__a" id="faq-a{i}" role="region" aria-labelledby="faq-q{i}"><div><p>{q["a"]}</p></div></div>
+          </div>''' for i, q in enumerate(items, 1))
+
+
+def build_guide(name):
+    g = GUIDES[name]
+    blocks, n = [], 1
+    for s in g["sections"]:
+        body = "".join(f"<p>{x}</p>" for x in s.get("p", []))
+        if s.get("table"):
+            body += table_html(s["table"])
+        if s.get("ol"):
+            start = f' start="{n}"' if name == "audyt-saitu.html" and n > 1 else ""
+            body += f"<ol{start}>" + "".join(f"<li>{x}</li>" for x in s["ol"]) + "</ol>"
+            n += len(s["ol"])
+        if s.get("list"):
+            body += "<ul>" + "".join(f"<li>{x}</li>" for x in s["list"]) + "</ul>"
+        if s.get("note"):
+            body += f'<p class="prose__note">{s["note"]}</p>'
+        blocks.append(f'          <section class="prose__block"><h2>{s["h2"]}</h2><div>{body}</div></section>')
+    sp = SERVICE_PAGES[g["service"]]
+    c = sp["card"]
+    others = [(f, o["short"], o["card"], "Читати") for f, o in GUIDES.items() if f != name]
+    return (
+        head(g["title"], g["desc"]) + nav(name) + f'''
+  <main id="main">
+    <article>
+    <header class="page-head page-head--guide band band--dark" data-nav-dark>
+      <div class="shell">
+        <nav class="crumbs" aria-label="Навігаційний ланцюжок"><a href="index.html">Головна</a><span aria-hidden="true">/</span><a href="{HUB}">Поради</a><span aria-hidden="true">/</span><span aria-current="page">{g["short"]}</span></nav>
+        <h1>{g["h1"]}</h1>
+        <p class="lead">{g["lead"]}</p>
+        <p class="byline">Команда SkyBreeze · Оновлено <time datetime="{_GD["updated"]}">{_GD["updated_text"]}</time></p>
+      </div>
+    </header>
+
+    <section class="section band band--light">
+      <div class="shell"><div class="prose">
+{NL.join(blocks)}
+      </div></div>
+    </section>
+    </article>
+
+    <section class="section section--offer band band--light rule">
+      <div class="shell"><div class="guide-offer">
+        <div><p class="offer__title">{sp["short"]} від SkyBreeze</p>
+          <p class="offer__price"><strong>{c["price"]}</strong><span>{c["term"]}</span></p>
+          <p class="guide-offer__more"><a href="{g["service"]}">Що входить у ціну</a></p></div>
+        <div class="page-head__actions">
+          <button class="btn btn--primary btn--lg" data-modal-open data-modal-topic="{g["topic"]}">{g["cta"]} <span class="btn__arrow">→</span></button>
+          <a class="btn btn--line btn--lg" href="{SITE["telegram_url"]}" target="_blank" rel="noopener">Написати в Telegram</a>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="section band band--light rule" id="faq">
+      <div class="shell"><div class="head"><h2>Часті запитання</h2></div></div>
+      <div class="shell shell--bleed"><div class="faq">
+{faq_html(g["faq"])}
+      </div></div>
+    </section>
+
+    <section class="section band band--light rule">
+      <div class="shell"><div class="head"><h2>Читайте також</h2></div></div>
+      <div class="shell shell--bleed"><div class="tiles">
+{tiles(others)}
+      </div></div>
+    </section>
+'''
+        + cta(SITE["cta"]["index"]) + "  </main>\n" + footer() + modal() + TAIL
+    )
+
+
+def build_hub():
+    return (
+        head("Поради: сайт, реклама в Google та SEO для бізнесу — SkyBreeze",
+             "Скільки коштує сайт і реклама в Google, що таке лендінг, як створити інтернет-магазин і перевірити свій сайт. "
+             "Пояснюємо простими словами, з цінами.")
+        + nav(HUB) + f'''
+  <main id="main">
+    <section class="page-head page-head--guide band band--dark" data-nav-dark>
+      <div class="shell">
+        <nav class="crumbs" aria-label="Навігаційний ланцюжок"><a href="index.html">Головна</a><span aria-hidden="true">/</span><span aria-current="page">Поради</span></nav>
+        <h1>Поради для бізнесу</h1>
+        <p class="lead">Скільки це коштує, з чого почати та що перевірити до оплати. Відповідаємо на те, про що нас питають перед замовленням сайту чи реклами.</p>
+      </div>
+    </section>
+    <section class="section band band--light">
+      <div class="shell shell--bleed"><h2 class="sr-only">Усі статті</h2><div class="tiles tiles--3">
+{tiles([(f, g["h1"], g["card"], "Читати") for f, g in GUIDES.items()] + [("stvorennya-saitiv.html", "Ціни на наші сайти", "Усі варіанти на одній сторінці: що входить і скільки часу займає.", PRICES["web"])])}
+      </div></div>
+    </section>
+'''
+        + cta(SITE["cta"]["index"]) + "  </main>\n" + footer() + modal() + TAIL
+    )
+
+
 def build_index():
     return (
-        head("SkyBreeze — Створення сайтів та Google Ads для бізнесу",
-             "Створюємо сучасні сайти для бізнесу, налаштовуємо Google Ads та створюємо "
-             "motion-дизайн. Аналіз ніші, розробка, запуск під ключ. Сайт — 4 980 ₴, з рекламою — 9 999 ₴.")
+        head("Створення сайтів у Києві та Google Ads під ключ — SkyBreeze",
+             plain_price("Веб-студія SkyBreeze: сайт під ключ — {web}, разом із Google Ads — {pack}. "
+                         "Лендінги, магазини, корпоративні сайти, SEO. Запуск за {web_term}. Київ і вся Україна."))
         + nav("index.html")
         + '\n  <main id="main">\n'
         + part("hero.html") + part("strip.html")
         + part("process.html") + part("bento.html") + part("system.html")
         + part("mission.html")
-        + part("services.html") + part("pricing.html") + part("motion.html")
-        + part("stack.html") + part("leadmagnet.html") + part("after.html") + part("faq.html")
+        + part("services.html") + home_sites() + part("pricing.html") + part("motion.html")
+        + part("stack.html") + part("leadmagnet.html") + part("after.html") + home_guides() + part("faq.html")
         + cta(SITE["cta"]["index"])
         + '  </main>\n' + footer() + modal() + TAIL
     )
@@ -446,12 +627,8 @@ def build_service(name):
       <div class="shell"><a class="section-link" href="portfolio.html"><span>Усі роботи в портфоліо</span><span class="arrow-loop">→</span></a></div>
     </section>
 ''' if cards else ""
-    mini = ""
-    if p["service"] == "bots":
-        m = SERVICES["miniapp"]
-        mini = (f'          <section class="prose__block" id="mini-app"><h2>Telegram Mini App</h2><div><p>{m["what"]}</p>'
-                "<ul>" + "".join(f"<li>{g}</li>" for g in m["gets"]) + "</ul></div></section>" + NL)
     others = "".join(f'<a href="{f}">{o["short"]}</a>' for f, o in SERVICE_PAGES.items() if f != name)
+    reads = "".join(f'<a href="{f}">{GUIDES[f]["short"]}</a>' for f in p.get("guides", []))
     c = p["card"]
     price = c["price"]
     cta_text = p.get("cta") or SERVICES[p["service"]]["cta"]
@@ -501,7 +678,7 @@ def build_service(name):
         <div class="prose">
           <section class="prose__block"><h2>Що ви отримаєте</h2><div><ul class="checklist">{gets}</ul></div></section>
 {NL.join(blocks)}
-{mini}        </div>
+        </div>
       </div>
     </section>
 
@@ -521,7 +698,8 @@ def build_service(name):
 {faq}
         </div>
       </div>
-      <div class="shell"><nav class="related" aria-label="Інші послуги"><span>Інші послуги:</span>{others}</nav></div>
+      <div class="shell"><nav class="related" aria-label="Інші послуги"><span>Інші послуги:</span>{others}</nav>
+        <nav class="related related--next" aria-label="Корисно прочитати"><span>Корисно прочитати:</span>{reads}</nav></div>
     </section>
 '''
         + cta(SITE["cta"]["index"]) + "  </main>\n" + footer() + modal() + bar
@@ -648,7 +826,9 @@ if __name__ == "__main__":
                           ("portfolio.html", build_portfolio),
                           ("contacts.html", build_contacts),
                           ("thanks.html", build_thanks),
-                          *((f, (lambda f=f: build_service(f))) for f in SERVICE_PAGES)):
+                          *((f, (lambda f=f: build_service(f))) for f in SERVICE_PAGES),
+                          (HUB, build_hub),
+                          *((f, (lambda f=f: build_guide(f))) for f in GUIDES)):
         html = seo(name, builder())
         # link to "/" rather than its duplicate address /index.html
         html = html.replace('href="index.html"', 'href="./"').replace('href="index.html#', 'href="./#')

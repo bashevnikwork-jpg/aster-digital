@@ -307,31 +307,55 @@
      the Worker's secrets, never on the site. Source: worker/telegram-proxy.js. */
   var LEAD_ENDPOINT = 'https://skybreeze-lead.skybreeze-agency.workers.dev';
 
+  /* Resolves only when the relay confirms delivery. Telegram's Markdown breaks on a
+     lone "_" or "*", so a contact such as @my_shop is escaped before sending. */
   function sendToTelegram(contact, topic, page) {
+    var ctrl = 'AbortController' in window ? new AbortController() : null;
+    var timer = ctrl && setTimeout(function () { ctrl.abort(); }, 15000);
     return fetch(LEAD_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contact: contact, topic: topic, page: page })
-    }).catch(function () { /* silent: redirect still happens */ });
+      signal: ctrl ? ctrl.signal : undefined,
+      body: JSON.stringify({ contact: contact.replace(/([_*`\[])/g, '\\$1'), topic: topic, page: page })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) throw new Error('not delivered');
+    }).finally(function () { clearTimeout(timer); });
   }
 
   function bindForm(form, status) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (form.hasAttribute('data-busy')) return;
       if (!form.checkValidity()) { form.reportValidity(); return; }
-      if (status) status.textContent = 'Дякуємо! Переносимо вас далі…';
+      form.setAttribute('data-busy', '');
+      var btn = form.querySelector('[type="submit"]');
+      if (btn) btn.disabled = true;
+      if (status) status.textContent = 'Надсилаємо заявку…';
       var contact = (form.querySelector('[name="contact"]') || {}).value || '—';
       var topic   = (form.querySelector('[name="topic"]')   || {}).value || '—';
       var page    = window.location.pathname.split('/').pop() || 'index.html';
-      try { sessionStorage.setItem('skybreeze:lead', String(Date.now())); } catch (err) { /* private mode */ }
       sendToTelegram(contact, topic, page).then(function () {
+        try { sessionStorage.setItem('skybreeze:lead', String(Date.now())); } catch (err) { /* private mode */ }
         window.location.href = 'thanks.html';
+      }).catch(function () {
+        form.removeAttribute('data-busy');
+        if (btn) btn.disabled = false;
+        if (status) status.innerHTML = 'Не вдалося надіслати. Напишіть нам у <a href="https://t.me/SkyBreezePR" target="_blank" rel="noopener">Telegram</a> або зателефонуйте: <a href="tel:+380689239682">+380 68 923 96 82</a>.';
       });
     });
   }
 
   var pageForm = document.getElementById('pageForm');
   if (pageForm) bindForm(pageForm, document.getElementById('pageFormStatus'));
+
+  /* Calls and Telegram taps are leads too: visible to GTM as a "contact_click" event. */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="tel:"], a[href*="t.me/"], a[href^="mailto:"]');
+    if (!a) return;
+    var h = a.getAttribute('href');
+    (window.dataLayer = window.dataLayer || []).push({ event: 'contact_click',
+      contact_method: h.indexOf('tel:') === 0 ? 'phone' : h.indexOf('mailto:') === 0 ? 'email' : 'telegram' });
+  });
 
   /* ---------- 7b. Frozen video frame ---------- */
   /* The "before" side is the same clip held on one frame, so the comparison
