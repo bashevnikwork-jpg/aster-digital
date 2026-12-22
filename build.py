@@ -649,6 +649,9 @@ if __name__ == "__main__":
                           ("contacts.html", build_contacts),
                           ("thanks.html", build_thanks),
                           *((f, (lambda f=f: build_service(f))) for f in SERVICE_PAGES)):
-        (ROOT / name).write_text(seo(name, builder()), encoding="utf-8")
+        html = seo(name, builder())
+        # link to "/" rather than its duplicate address /index.html
+        html = html.replace('href="index.html"', 'href="./"').replace('href="index.html#', 'href="./#')
+        (ROOT / name).write_text(html, encoding="utf-8")
         print("wrote", name)
     build_crawl_files()
