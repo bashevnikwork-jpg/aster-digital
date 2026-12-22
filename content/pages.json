@@ -177,7 +177,8 @@
    },
    "guides": [
     "skilky-koshtuye-sait.html",
-    "shcho-take-lendinh.html"
+    "shcho-take-lendinh.html",
+    "yakyi-sait-potriben-biznesu.html"
    ]
   },
   {
@@ -321,7 +322,8 @@
    ],
    "guides": [
     "shcho-take-lendinh.html",
-    "skilky-koshtuye-sait.html"
+    "skilky-koshtuye-sait.html",
+    "yakyi-sait-potriben-biznesu.html"
    ]
   },
   {
@@ -461,7 +463,8 @@
    ],
    "guides": [
     "skilky-koshtuye-sait.html",
-    "shcho-take-lendinh.html"
+    "shcho-take-lendinh.html",
+    "yakyi-sait-potriben-biznesu.html"
    ]
   },
   {
@@ -1176,10 +1179,10 @@
    "cta": "Замовити сайт",
    "topic": "Тільки сайт",
    "title": "Створення сайтів, Біла Церква: ціна від {web} — SkyBreeze",
-   "desc": "Створення сайтів для бізнесу в Білій Церкві від {web}, з Google Ads — {pack}. Уже зробили сайти для Ferdinand Barbershop і Formula Oil. Запуск за {web_term}.",
+   "desc": "Хто робить сайти в Білій Церкві: SkyBreeze, від {web}, з Google Ads — {pack}. Наші роботи в місті: MOTOMIX, Ferdinand Barbershop, Formula Oil.",
    "h1": "Створення сайтів у Білій Церкві",
    "h1_2": "для місцевого бізнесу",
-   "lead": "Сайт для бізнесу в Білій Церкві коштує <strong>{web}</strong>, разом із Google Ads — <strong>{pack}</strong>. Ми вже зробили тут два проєкти: барбершоп Ferdinand на вулиці Павліченко та сервіс заміни оливи Formula Oil на Сквирському шосе.",
+   "lead": "Сайт для бізнесу в Білій Церкві коштує <strong>{web}</strong>, разом із Google Ads — <strong>{pack}</strong>. Ми вже зробили тут три проєкти: магазин мототехніки MOTOMIX на вулиці Сухоярській, барбершоп Ferdinand на вулиці Павліченко та сервіс заміни оливи Formula Oil на Сквирському шосе.",
    "card": {
     "title": "Сайт під ключ",
     "price": "{web}",
@@ -1224,6 +1227,12 @@
     "note": "Рекламний бюджет сплачується окремо, напряму в Google."
    },
    "sections": [
+    {
+     "h2": "MOTOMIX, вул. Сухоярська",
+     "p": [
+      "Магазину мотоциклів, скутерів і квадроциклів потрібен був каталог, який власник оновлює сам. Ми зробили розділи за типом техніки, фільтр за брендом, об'ємом і ціною, кошик і заявки в Telegram. Подивитися: <a href=\"https://motomix.vercel.app/\" target=\"_blank\" rel=\"noopener\">motomix.vercel.app</a>."
+     ]
+    },
     {
      "h2": "Ferdinand Barbershop, вул. Павліченко",
      "p": [
@@ -1289,7 +1298,7 @@
     },
     {
      "q": "Чи можна побачити ваші роботи в місті?",
-     "a": "Так: сайти Ferdinand Barbershop і Formula Oil відкриті, посилання є на цій сторінці."
+     "a": "Так: сайти MOTOMIX, Ferdinand Barbershop і Formula Oil відкриті, посилання є на цій сторінці."
     }
    ],
    "guides": [
