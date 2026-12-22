@@ -11,6 +11,7 @@ so it can be driven from Google Drive — see sync_drive.py and CONTENT-EDITING.
 
 import json
 import pathlib
+import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -163,12 +164,12 @@ def footer():
         </div>
         <div class="footer__col">
           <h4>Послуги</h4>
-          <a href="index.html#panel-web">Створення сайтів</a>
-          <a href="index.html#panel-ads">Google Ads</a>
-          <a href="index.html#panel-motion">Motion Design</a>
-          <a href="index.html#panel-seo">SEO-оптимізація</a>
-          <a href="index.html#panel-bots">Telegram-боти</a>
-          <a href="index.html#panel-miniapp">Telegram Mini App</a>
+          <a href="stvorennya-saitiv.html">Створення сайтів</a>
+          <a href="google-ads.html">Google Ads</a>
+          <a href="motion-design.html">Motion Design</a>
+          <a href="seo.html">SEO-оптимізація</a>
+          <a href="telegram-bot.html">Telegram-боти</a>
+          <a href="telegram-bot.html#mini-app">Telegram Mini App</a>
         </div>
         <div class="footer__col">
           <h4>Контакти</h4>
@@ -265,7 +266,64 @@ def part(name):
     return (PARTS / name).read_text(encoding="utf-8")
 
 
-PAGE_PATHS = {"index.html": "", "portfolio.html": "portfolio.html", "contacts.html": "contacts.html"}
+# ---------- service landing pages (content/pages.json) ----------
+SERVICES = {i["id"]: i for i in load("services.json")["items"]}
+_PACKS = load("pricing.json")["packages"]
+PRICES = {
+    **{k: v["price"] for k, v in SERVICES.items()},
+    "seo_month": SERVICES["seo"]["extra_price"]["price"],
+    "motion_system": SERVICES["motion"]["extra_price"]["price"],
+    "web_term": SERVICES["web"]["term"],
+    "pack": _PACKS[0]["amount"], "pack_pro": _PACKS[1]["amount"], "pack_pro_term": _PACKS[1]["term"],
+}
+
+
+def fill(v):
+    """Put live prices from services.json / pricing.json into {tokens}."""
+    if isinstance(v, str):
+        return re.sub(r"\{(\w+)\}", lambda m: PRICES[m.group(1)], v)
+    if isinstance(v, list):
+        return [fill(i) for i in v]
+    if isinstance(v, dict):
+        return {k: (i if k == "_help" else fill(i)) for k, i in v.items()}
+    return v
+
+
+_PG = load("pages.json")
+PAGES_UPDATED = _PG["updated"]
+SERVICE_PAGES = {p["file"]: p for p in fill(_PG)["pages"]}
+CASES = {c["slug"]: c for c in load("portfolio.json")["cases"]}
+
+PAGE_PATHS = {"index.html": "", "portfolio.html": "portfolio.html", "contacts.html": "contacts.html",
+              **{f: f for f in SERVICE_PAGES}}
+
+
+def offer(price):
+    """'9 999 ₴' -> UAH offer, '$400' -> USD offer."""
+    return {"@type": "Offer", "price": re.sub(r"\D", "", price),
+            "priceCurrency": "USD" if "$" in price else "UAH"}
+
+
+def service_graph(p, base, url):
+    plain = lambda t: re.sub(r"<[^>]+>", "", t)
+    offers = [offer(SERVICES[p["service"]]["price"])]
+    if p["service"] == "web":
+        offers = [dict(offer(k["amount"]), name=k["title"]) for k in _PACKS]
+    if p["service"] == "bots":
+        offers = [dict(offers[0], name="Telegram-бот"), dict(offer(PRICES["miniapp"]), name="Telegram Mini App")]
+    return [
+        {"@type": "WebPage", "@id": url + "#page", "url": url, "name": p["title"], "description": p["desc"],
+         "inLanguage": SITE["lang"], "dateModified": PAGES_UPDATED, "about": {"@id": url + "#service"}},
+        {"@type": "Service", "@id": url + "#service", "name": p["short"], "serviceType": p["short"],
+         "description": plain(p["lead"]), "url": url, "provider": {"@id": base + "#org"},
+         "areaServed": {"@type": "Country", "name": "Україна"}, "offers": offers},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Головна", "item": base},
+            {"@type": "ListItem", "position": 2, "name": p["short"], "item": url}]},
+        {"@type": "FAQPage", "@id": url + "#faq", "mainEntity": [
+            {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": plain(i["a"])}}
+            for i in p["faq"]]},
+    ]
 
 
 def seo(name, html):
@@ -289,6 +347,8 @@ def seo(name, html):
         graph.append({"@type": "FAQPage", "@id": base + "#faq", "mainEntity": [
             {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": i["a"]}}
             for i in load("faq.json")["items"]]})
+    if name in SERVICE_PAGES:
+        graph += service_graph(SERVICE_PAGES[name], base, url)
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
     verify = '  <meta name="google-site-verification" content="Z7uyYjRQ8F4qOd7Nu0nrORZaXLGE4guAdWhJu_nKBUA" />' + NL
     tags = (verify if name == "index.html" else "") + (f'  <link rel="canonical" href="{url}" />{NL}'
@@ -304,9 +364,11 @@ def build_crawl_files():
         encoding="utf-8")
     (ROOT / "robots.txt").write_text(f"User-agent: *{NL}Allow: /{NL}{NL}Sitemap: {base}sitemap.xml{NL}", encoding="utf-8")
     faq = "".join(f'### {i["q"]}{NL}{i["a"]}{NL}{NL}' for i in load("faq.json")["items"])
+    services = "".join(f'- [{p["short"]}]({base}{f}): {p["desc"]}{NL}' for f, p in SERVICE_PAGES.items())
     (ROOT / "llms.txt").write_text(
         f'# {SITE["brand"]}{NL}{NL}> {SITE["footer"]["about"]} {SITE["footer"]["location"]}.{NL}{NL}'
         f'## Сторінки{NL}- [Головна]({base}){NL}- [Портфоліо]({base}portfolio.html){NL}- [Контакти]({base}contacts.html){NL}{NL}'
+        f'## Послуги{NL}{services}{NL}'
         f'## Контакти{NL}- Телефон: {SITE["phone"]}{NL}- Email: {SITE["email"]}{NL}- Telegram: {SITE["telegram_url"]}{NL}{NL}'
         f'## Часті запитання{NL}{NL}{faq}', encoding="utf-8")
 
@@ -337,6 +399,117 @@ def build_portfolio():
         + '\n  <main id="main">\n' + part("portfolio.html")
         + cta(SITE["cta"]["portfolio"])
         + '  </main>\n' + footer() + modal() + TAIL
+    )
+
+
+def build_service(name):
+    p = SERVICE_PAGES[name]
+    if p["topic"] not in SITE["form_topics"]:
+        print(f'  ! {name}: topic "{p["topic"]}" is not in form_topics')
+    esc = lambda t: t.replace('"', "&quot;")
+    order = f'data-modal-open data-modal-topic="{esc(p["topic"])}"'
+    t = p["table"]
+    thead = "".join(f'<th scope="col">{h}</th>' if h else "<td></td>" for h in t["head"])
+    rows = NL.join('              <tr><th scope="row">' + r[0] + "</th>"
+                   + "".join(f'<td data-label="{esc(h)}">{c}</td>' for h, c in zip(t["head"][1:], r[1:])) + "</tr>"
+                   for r in t["rows"])
+    blocks = []
+    for sec in p["sections"]:
+        body = "".join(f"<p>{x}</p>" for x in sec.get("p", []))
+        if sec.get("list"):
+            body += "<ul>" + "".join(f"<li>{x}</li>" for x in sec["list"]) + "</ul>"
+        blocks.append(f'          <section class="prose__block"><h2>{sec["h2"]}</h2><div>{body}</div></section>')
+    gets = "".join(f'<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" '
+                   f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.5 4 4 8-9"/></svg>'
+                   f'<span>{g}</span></li>' for g in SERVICES[p["service"]]["gets"])
+    steps = NL.join(f'''          <li class="flow__item">
+            <span class="flow__num">{i:02d}</span>
+            <div><h3>{h}</h3><p>{d}</p></div>
+          </li>''' for i, (h, d) in enumerate(p["steps"], 1))
+    faq = NL.join(f'''          <div class="faq__item">
+            <h3><button class="faq__q" aria-expanded="false" aria-controls="faq-a{i}" id="faq-q{i}">{q["q"]}<span class="faq__icon" aria-hidden="true"></span></button></h3>
+            <div class="faq__a" id="faq-a{i}" role="region" aria-labelledby="faq-q{i}"><div><p>{q["a"]}</p></div></div>
+          </div>''' for i, q in enumerate(p["faq"], 1))
+    cards = NL.join(f'''          <article class="work">
+            <div class="work__shot"><img src="public/assets/screenshots/{c["slug"]}.webp" alt="{c["name"]} — проєкт SkyBreeze" loading="lazy" /></div>
+            <div class="work__body"><span class="work__tag">{c["tag"]}</span><h3>{c["name"]}</h3><p class="small">{c["result"]}</p>
+              <a class="work__live" href="{c["live"]}" target="_blank" rel="noopener">Дивитися сайт</a></div>
+          </article>''' for c in (CASES[x] for x in p["cases"] if x in CASES))
+    works = f'''
+    <section class="section band band--light rule">
+      <div class="shell"><div class="head"><h2>Приклади робіт</h2></div></div>
+      <div class="shell shell--bleed"><div class="works works--{len(p["cases"])}">
+{cards}
+      </div></div>
+      <div class="shell"><a class="section-link" href="portfolio.html"><span>Усі роботи в портфоліо</span><span class="arrow-loop">→</span></a></div>
+    </section>
+''' if cards else ""
+    mini = ""
+    if p["service"] == "bots":
+        m = SERVICES["miniapp"]
+        mini = (f'          <section class="prose__block" id="mini-app"><h2>Telegram Mini App</h2><div><p>{m["what"]}</p>'
+                "<ul>" + "".join(f"<li>{g}</li>" for g in m["gets"]) + "</ul></div></section>" + NL)
+    others = "".join(f'<a href="{f}">{o["short"]}</a>' for f, o in SERVICE_PAGES.items() if f != name)
+    price = SERVICES[p["service"]]["price"]
+    bar = TAIL.replace("<span>Сайт + Google Ads</span><strong>9 999 ₴</strong>",
+                       f'<span>{p["short"]}</span><strong>{price}</strong>')
+    return (
+        head(p["title"], p["desc"]) + nav(name) + f'''
+  <main id="main">
+    <section class="page-head band band--dark" data-nav-dark>
+      <div class="shell">
+        <nav class="crumbs" aria-label="Навігаційний ланцюжок"><a href="index.html">Головна</a><span aria-hidden="true">/</span><span aria-current="page">{p["short"]}</span></nav>
+        <h1>{p["h1"]} <span class="tt">{p["h1_2"]}</span></h1>
+        <p class="lead">{p["lead"]}</p>
+        <div class="page-head__actions">
+          <button class="btn btn--primary btn--lg" {order}>{SERVICES[p["service"]]["cta"]} <span class="btn__arrow">→</span></button>
+          <a class="btn btn--line-ink btn--lg" href="{SITE["telegram_url"]}" target="_blank" rel="noopener">Написати в Telegram</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section band band--light">
+      <div class="shell">
+        <div class="head"><h2>{t["title"]}</h2></div>
+        <table class="ptable">
+          <thead><tr>{thead}</tr></thead>
+          <tbody>
+{rows}
+          </tbody>
+        </table>
+        <p class="small muted-note">{t["note"]} Ціни актуальні на {_PG["updated_text"]} року.</p>
+      </div>
+    </section>
+
+    <section class="section band band--light rule">
+      <div class="shell">
+        <div class="prose">
+          <section class="prose__block"><h2>Що ви отримаєте</h2><div><ul class="checklist">{gets}</ul></div></section>
+{NL.join(blocks)}
+{mini}        </div>
+      </div>
+    </section>
+
+    <section class="section band band--light rule">
+      <div class="shell"><div class="head"><h2>Як ми працюємо</h2></div></div>
+      <div class="shell shell--bleed">
+        <ol class="flow">
+{steps}
+        </ol>
+      </div>
+    </section>
+{works}
+    <section class="section band band--light rule" id="faq">
+      <div class="shell"><div class="head"><h2>Часті запитання</h2></div></div>
+      <div class="shell shell--bleed">
+        <div class="faq">
+{faq}
+        </div>
+      </div>
+      <div class="shell"><nav class="related" aria-label="Інші послуги"><span>Інші послуги:</span>{others}</nav></div>
+    </section>
+'''
+        + cta(SITE["cta"]["index"]) + "  </main>\n" + footer() + modal() + bar
     )
 
 
@@ -459,7 +632,8 @@ if __name__ == "__main__":
     for name, builder in (("index.html", build_index),
                           ("portfolio.html", build_portfolio),
                           ("contacts.html", build_contacts),
-                          ("thanks.html", build_thanks)):
+                          ("thanks.html", build_thanks),
+                          *((f, (lambda f=f: build_service(f))) for f in SERVICE_PAGES)):
         (ROOT / name).write_text(seo(name, builder()), encoding="utf-8")
         print("wrote", name)
     build_crawl_files()

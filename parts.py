@@ -20,6 +20,12 @@ OUT.mkdir(exist_ok=True)
 
 
 SECT = load("sections.json")
+# service id -> its own landing page (content/pages.json)
+PAGE_OF = {p["service"]: p["file"] for p in load("pages.json")["pages"]}
+PAGE_OF["miniapp"] = PAGE_OF["bots"] + "#mini-app"
+MORE_OF = {"web": "Детальніше про створення сайтів", "ads": "Детальніше про Google Ads",
+           "motion": "Детальніше про анімацію логотипу", "seo": "Детальніше про SEO просування",
+           "bots": "Детальніше про Telegram-ботів", "miniapp": "Детальніше про Mini App"}
 
 CHECK = ('<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" '
          'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.5 4 4 8-9"/></svg>')
@@ -285,6 +291,7 @@ for i, s in enumerate(sv["items"]):
 {extra_price}
               <div class="svc__foot">
                 <p class="svc__from"><span>Вартість</span><strong>{s["price"]}</strong></p>
+                <a class="svc__more" href="{PAGE_OF[s["id"]]}">{MORE_OF[s["id"]]}</a>
                 <button class="btn btn--primary btn--lg" data-modal-open data-modal-topic="{s["topic"]}">{s["cta"]} <span class="btn__arrow">→</span></button>
               </div>
             </div>''')

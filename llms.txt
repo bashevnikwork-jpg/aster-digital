@@ -7,6 +7,13 @@
 - [Портфоліо](https://skybreeze.agency/portfolio.html)
 - [Контакти](https://skybreeze.agency/contacts.html)
 
+## Послуги
+- [Створення сайтів](https://skybreeze.agency/stvorennya-saitiv.html): Створення сайту під ключ разом із Google Ads — 9 999 ₴, складний проєкт — 18 999 ₴. Фіксована ціна до старту, запуск за 3–7 днів. Київ і вся Україна.
+- [Google Ads](https://skybreeze.agency/google-ads.html): Налаштування контекстної реклами Google Ads під ключ — 4 999 ₴: аналіз ніші, запити й мінус-слова, запуск кампаній, відстеження заявок. Київ і вся Україна.
+- [SEO-оптимізація](https://skybreeze.agency/seo.html): SEO просування сайту: повна on-page оптимізація — $400 разово, подальше просування — $200 / місяць. Аудит, семантика, швидкість, тексти. Без обіцянок «топ-1».
+- [Telegram-боти та Mini App](https://skybreeze.agency/telegram-bot.html): Замовити Telegram-бота для бізнесу — 5 000 ₴: заявки, онлайн-запис, каталог, сповіщення менеджеру. Telegram Mini App — 5 000 ₴. Приклад робочого бота з CRM.
+- [Motion Design](https://skybreeze.agency/motion-design.html): Анімація логотипу — 1 000 ₴, анімаційна система бренду — 3 000 ₴. Формати для сайту, соцмереж і відео, версії під світлий і темний фон.
+
 ## Контакти
 - Телефон: +380 68 923 96 82
 - Email: hello@skybreeze.agency
