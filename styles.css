@@ -1,3 +1,9 @@
+/* Inter, Inter Tight (SIL OFL 1.1): self-hosted, no third-party request before first paint */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('public/fonts/inter-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('public/fonts/inter-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('public/fonts/inter-tight-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('public/fonts/inter-tight-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 /* ============================================================
    SKYBREEZE — brand system
    Space → movement → resolution. The page runs a deliberate rhythm
@@ -805,7 +811,7 @@ strong, .em { color: var(--text); font-weight: 600; }
 .js .strip.is-in .strip__cell { opacity: 1; transform: none; }
 .js .faq__item, .js .flow__item { opacity: 0; transform: translateY(16px); transition: opacity 0.65s var(--ease), transform 0.65s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
 .js .faq.is-in .faq__item, .js .flow.is-in .flow__item { opacity: 1; transform: none; }
-.js [data-hero] > * { opacity: 0; transform: translateY(22px); animation: riseIn 0.9s var(--ease) forwards; }
+.js [data-hero] > * { transform: translateY(22px); animation: riseIn 0.9s var(--ease) forwards; }
 .js [data-hero] > *:nth-child(1) { animation-delay: 0.05s; }
 .js [data-hero] > *:nth-child(2) { animation-delay: 0.13s; }
 .js [data-hero] > *:nth-child(3) { animation-delay: 0.21s; }

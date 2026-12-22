@@ -28,9 +28,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="twitter:title" content="SkyBreeze — Створення сайтів та Google Ads для бізнесу" />
   <meta name="twitter:description" content="Створюємо сучасні сайти для бізнесу, налаштовуємо Google Ads та створюємо motion-дизайн. Аналіз ніші, розробка, запуск і оптимізація під ключ. Від 9 999 ₴." />
   <meta name="twitter:image" content="https://skybreeze.agency/public/brand/og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="public/fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="public/fonts/inter-tight-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="styles.css" />
   <meta name="google-site-verification" content="Z7uyYjRQ8F4qOd7Nu0nrORZaXLGE4guAdWhJu_nKBUA" />
@@ -679,7 +678,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             </figcaption>
             <div class="mv__frame">
               <video src="public/assets/motion/logo-reveal.mp4" muted playsinline
-                     preload="auto" data-freeze="0.9"
+                     preload="none" data-freeze="0.9"
                      aria-label="Статичний кадр логотипа"></video>
             </div>
           </figure>
@@ -690,8 +689,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
               <span>Той самий знак у русі — наша анімація логотипа.</span>
             </figcaption>
             <div class="mv__frame">
-              <video src="public/assets/motion/logo-reveal.mp4" autoplay muted loop playsinline
-                     preload="metadata" aria-label="Анімація логотипа SkyBreeze"></video>
+              <video src="public/assets/motion/logo-reveal.mp4" data-autoplay muted loop playsinline
+                     preload="none" aria-label="Анімація логотипа SkyBreeze"></video>
             </div>
           </figure>
         </div>

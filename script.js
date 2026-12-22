@@ -347,6 +347,20 @@
     if (v.readyState >= 2) hold();
   });
 
+  /* Clips load only when the reader gets near them, not on page open. */
+  var clips = document.querySelectorAll('video[data-freeze], video[data-autoplay]');
+  var wake = function (v) {
+    v.preload = 'auto';
+    if (v.hasAttribute('data-autoplay')) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    else v.load();
+  };
+  if ('IntersectionObserver' in window) {
+    var clipObserver = new IntersectionObserver(function (entries, obs) {
+      entries.forEach(function (e) { if (e.isIntersecting) { obs.unobserve(e.target); wake(e.target); } });
+    }, { rootMargin: '300px' });
+    clips.forEach(function (v) { clipObserver.observe(v); });
+  } else clips.forEach(wake);
+
   /* ---------- 8. Motion demo toggle ---------- */
   var demo = document.getElementById('motionDemo');
   if (demo) {

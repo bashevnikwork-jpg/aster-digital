@@ -369,7 +369,7 @@ write("motion.html", f'''    <!-- ================= MOTION У ДІЇ ===========
             </figcaption>
             <div class="mv__frame">
               <video src="public/assets/motion/logo-reveal.mp4" muted playsinline
-                     preload="auto" data-freeze="0.9"
+                     preload="none" data-freeze="0.9"
                      aria-label="Статичний кадр логотипа"></video>
             </div>
           </figure>
@@ -380,8 +380,8 @@ write("motion.html", f'''    <!-- ================= MOTION У ДІЇ ===========
               <span>{mo["after_desc"]}</span>
             </figcaption>
             <div class="mv__frame">
-              <video src="public/assets/motion/logo-reveal.mp4" autoplay muted loop playsinline
-                     preload="metadata" aria-label="Анімація логотипа SkyBreeze"></video>
+              <video src="public/assets/motion/logo-reveal.mp4" data-autoplay muted loop playsinline
+                     preload="none" aria-label="Анімація логотипа SkyBreeze"></video>
             </div>
           </figure>
         </div>
