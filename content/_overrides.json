@@ -1,7 +1,7 @@
 {
   "_help": "Code-level overrides that WIN over the Google Sheet (never reverted by sync). Add entries per content file with dotted paths; numbers index lists (zero-based). Example: \"services.json\": { \"items.1.price\": \"4 999 ₴\" }. The _help key is ignored. See siteload.py.",
   "services.json": {
-    "items.0.price": "4 980 ₴",
+    "items.0.price": "7 500 ₴",
     "items.0.term": "сайт без реклами, 3–7 днів",
     "items.0.extra_price": {
       "label": "Сайт + Google Ads",
@@ -10,14 +10,14 @@
     }
   },
   "faq.json": {
-    "items.0.a": "Сайт без реклами — 4 980 ₴, сайт + Google Ads — 9 999 ₴, складніший проєкт із рекламою — 18 999 ₴. Ціна фіксована: ви знаєте суму до старту.",
-    "items.3.a": "Так, сайт без реклами коштує 4 980 ₴. Також можна замовити тільки рекламу на вже існуючий сайт або тільки motion-анімації."
+    "items.0.a": "Сайт без реклами — 7 500 ₴, сайт + Google Ads — 9 999 ₴, складніший проєкт із рекламою — 18 999 ₴. Ціна фіксована: ви знаєте суму до старту.",
+    "items.3.a": "Так, сайт без реклами коштує 7 500 ₴. Також можна замовити тільки рекламу на вже існуючий сайт або тільки motion-анімації."
   },
   "motion.json": {
-    "cards.0.price": "від 4 980 ₴"
+    "cards.0.price": "від 7 500 ₴"
   },
   "sections.json": {
-    "hero.pill": "Сайт — 4 980 ₴ · з Google Ads — 9 999 ₴ · 3–⁠7 днів",
+    "hero.pill": "Сайт — 7 500 ₴ · з Google Ads — 9 999 ₴ · 3–⁠7 днів",
     "hero.title": "Створення сайтів і Google Ads",
     "hero.title_channel": "для бізнесу під ключ",
     "hero.sub": "SkyBreeze — веб-студія з Києва. Аналізуємо вашу нішу, робимо сайт і запускаємо рекламу в Google, щоб бізнес <strong>отримував заявки</strong>, а не просто був онлайн. Працюємо по всій Україні."

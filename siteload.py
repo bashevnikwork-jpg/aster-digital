@@ -77,6 +77,18 @@ def _compile(src, dst):
 _TABLE = {_key(k): _compile(k, v) for k, v in _RU.get("strings", {}).items()}
 
 
+def money(n):
+    return f"{n:,}".replace(",", "\u00a0") + "\u00a0₴"
+
+
+def bundle(web, ads, pack):
+    """What the site and Google Ads cost apart and how much the package saves; None when it saves nothing."""
+    if not all("₴" in p for p in (web, ads, pack)):
+        return None
+    w, a, p = (int(re.sub(r"\D", "", x)) for x in (web, ads, pack))
+    return (money(w + a), money(w + a - p)) if w + a > p else None
+
+
 def tr(t):
     """Ukrainian -> Russian by content/ru.json; unknown strings stay as they are and are reported."""
     if LANG != "ru" or not isinstance(t, str) or not re.search("[а-яіїєґ]", t, re.I):

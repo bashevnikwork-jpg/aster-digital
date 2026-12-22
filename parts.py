@@ -12,7 +12,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from siteload import load  # content loader with code-level overrides
+from siteload import bundle, load, tr  # content loader with code-level overrides
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "parts"
@@ -327,17 +327,20 @@ write("services.html", f'''    <!-- ================= ПОСЛУГИ ===========
 
 # ================================================================= PRICING
 pc = load("pricing.json")
+_price = {i["id"]: i["price"] for i in sv["items"]}
+_save = bundle(_price["web"], _price["ads"], pc["packages"][0]["amount"])
 pkgs = []
 for pk in pc["packages"]:
     feat = " pkg--featured" if pk["featured"] else ""
     badge = f'\n            <span class="pkg__badge">{pk["badge"]}</span>' if pk.get("badge") else ""
+    save = f'\n              <span class="pkg__save">{tr(f"Окремо {_save[0]} · вигода {_save[1]}").replace(" ₴", chr(160) + "₴")}</span>' if _save and pk is pc["packages"][0] else ""
     note = f'\n            <p class="pkg__note">{pk["note"]}</p>' if pk.get("note") else ""
     btn = "btn--primary" if pk["featured"] else "btn--line"
     pkgs.append(f'''          <article class="pkg{feat}" data-reveal>{badge}
             <h3 class="pkg__title">{pk["title"]}</h3>
             <p class="pkg__price">
               <span class="pkg__amount">{pk["amount"]}</span>
-              <span class="pkg__term">{pk["term"]}</span>
+              <span class="pkg__term">{pk["term"]}</span>{save}
             </p>
             <ul class="checklist">
 {checks(pk["items"])}

@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from siteload import LANG, SEEN, load, ui  # content loader with code-level overrides
+from siteload import LANG, SEEN, bundle, load, ui  # content loader with code-level overrides
 
 ROOT = pathlib.Path(__file__).parent
 PARTS = ROOT / "parts" / ("ru" if LANG == "ru" else "")
@@ -301,11 +301,15 @@ PRICES = {
     "web_term": _PACKS[0]["term"],
     "pack": _PACKS[0]["amount"], "pack_pro": _PACKS[1]["amount"], "pack_pro_term": _PACKS[1]["term"],
 }
+_SAVE = bundle(PRICES["web"], PRICES["ads"], PRICES["pack"])
+PRICES["save"] = _SAVE[1] if _SAVE else ""
 
 
 def fill(v):
     """Put live prices from services.json / pricing.json into {tokens}."""
     if isinstance(v, str):
+        if not PRICES["save"]:  # the package stopped being cheaper: say nothing about it
+            v = re.sub(r", в[иы]года \{save\}", "", v)
         return re.sub(r"\{(\w+)\}", lambda m: PRICES[m.group(1)], v)
     if isinstance(v, list):
         return [fill(i) for i in v]
