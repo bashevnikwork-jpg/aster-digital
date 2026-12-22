@@ -20,12 +20,11 @@
     "hero.pill": "Сайт — 4 980 ₴ · з Google Ads — 9 999 ₴ · 3–⁠7 днів",
     "hero.title": "Створення сайтів і Google Ads",
     "hero.title_channel": "для бізнесу під ключ",
-    "hero.sub": "SkyBreeze — веб-студія з Києва. Аналізуємо вашу нішу, робимо сайт і запускаємо рекламу в Google, щоб бізнес <strong>отримував заявки</strong>, а не просто був онлайн. Працюємо по всій Україні.",
-    "proof.projects.1": "Ferdinand",
-    "process.title": "Розробка сайтів у Києві та по всій Україні."
+    "hero.sub": "SkyBreeze — веб-студія з Києва. Аналізуємо вашу нішу, робимо сайт і запускаємо рекламу в Google, щоб бізнес <strong>отримував заявки</strong>, а не просто був онлайн. Працюємо по всій Україні."
   },
   "portfolio.json": {
-    "cases.1.name": "Ferdinand Barbershop"
+    "cases.1.name": "Ferdinand Barbershop",
+    "cases.2.hidden": true
   },
   "site.json": {
     "nav": [

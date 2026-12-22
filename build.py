@@ -185,13 +185,13 @@ def footer():
 '''
 
 
-def form(prefix, note=True):
-    opts = NL.join(f'            <option>{t}</option>' for t in SITE["form_topics"])
+def form(prefix, note=True, topic=None):
+    opts = NL.join(f'            <option{" selected" if t == topic else ""}>{t}</option>' for t in SITE["form_topics"])
     tail = ('\n        <p class="form__note">Безкоштовна консультація · Без зобов\'язань</p>'
             if note else '')
     return f'''<div class="field">
           <label for="{prefix}Contact">Телефон або Telegram</label>
-          <input id="{prefix}Contact" name="contact" type="text" autocomplete="tel" required />
+          <input id="{prefix}Contact" name="contact" type="text" autocomplete="tel" placeholder="+380… або @нік" minlength="5" required />
         </div>
         <div class="field">
           <label for="{prefix}Topic">Що потрібно?</label>
@@ -211,7 +211,7 @@ def modal():
       <button class="modal__close" type="button" aria-label="Закрити вікно" data-modal-close>✕</button>
       <h2 id="modalTitle">{m["title"]}</h2>
       <p class="modal__lead">{m["lead"]}</p>
-      <form id="contactForm" novalidate>
+      <form id="contactForm" data-lead novalidate>
         {form("f")}
         <p class="form__status" id="formStatus" role="status" aria-live="polite"></p>
       </form>
@@ -220,17 +220,22 @@ def modal():
 '''
 
 
+TG_ICON = ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 4.2 18.4 19c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.9 8.9-8c.4-.4-.1-.5-.6-.2L6.300 12.800 1.600 11.300c-1-.3-1-1 .2-1.500L20.200 2.700c.9-.3 1.700.2 1.400 1.500Z"/></svg>')
+PHONE_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3h3l1.5 4-2 1.4a12 12 0 0 0 5.6 5.6L16 12l4 1.5v3a2 2 0 0 1-2.2 2A16.8 16.8 0 0 1 3 6.200 2 2 0 0 1 5 4z"/></svg>')
+
 ACTIONBAR = f'''
   <div class="actionbar" id="actionBar">
     <span class="actionbar__price"><span>Сайт + Google Ads</span><strong>9 999 ₴</strong></span>
     <button class="btn btn--primary" data-modal-open>{SITE["cta_button"]} <span class="btn__arrow">→</span></button>
   </div>
 
-  <a class="fab-call" href="tel:{SITE["phone_href"]}" aria-label="Зателефонувати {SITE["phone"]}">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3h3l1.5 4-2 1.4a12 12 0 0 0 5.6 5.6L16 12l4 1.5v3a2 2 0 0 1-2.2 2A16.8 16.8 0 0 1 3 6.2 2 2 0 0 1 5 4z"/></svg>
+  <a class="fab-call" href="{SITE["telegram_url"]}" target="_blank" rel="noopener" aria-label="Написати в Telegram">
+    {TG_ICON}
   </a>
 '''
 
+TICK = ('<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+        'stroke-linejoin="round" aria-hidden="true"><path d="m4 10.5 4 4 8-9"/></svg>')
 TAIL = ACTIONBAR + '''
   <script src="script.js" defer></script>
 </body>
@@ -238,22 +243,28 @@ TAIL = ACTIONBAR + '''
 '''
 
 
-def cta(heading):
-    c = SITE["cta"]
+def cta(topic=None):
+    """Closing block of every page: the form itself, not a button that opens it."""
+    f = HOME["final"]
+    points = "".join(f"<li>{TICK}<span>{x}</span></li>" for x in f["points"])
     return f'''
-    <section class="cta band band--dark" data-nav-dark>
+    <section class="final band band--dark" id="order" data-nav-dark>
       <div class="channel channel--top" aria-hidden="true"></div>
       <div class="shell">
-        <div class="cta__panel" data-reveal>
-          <span class="cta__mark" aria-hidden="true">{MARK}</span>
-          <h2>{heading}</h2>
-          <p>{c["body"]}</p>
-          <div class="cta__actions">
-            <button class="btn btn--primary btn--lg" data-modal-open>{SITE["cta_button"]} <span class="btn__arrow">→</span></button>
-            <a class="btn btn--line-ink btn--lg" href="contacts.html">Написати нам <span class="btn__arrow">→</span></a>
+        <div class="final__text">
+          <h2>{f["title"]} <span class="tt">{f["title_2"]}</span></h2>
+          <p class="lead">{f["lead"]}</p>
+          <ul class="checklist">{points}</ul>
+          <p class="final__or">{f["or"]}</p>
+          <div class="final__contacts">
+            <a class="btn btn--line-ink" href="{SITE["telegram_url"]}" target="_blank" rel="noopener">{TG_ICON} Telegram</a>
+            <a class="btn btn--line-ink" href="tel:{SITE["phone_href"]}">{PHONE_ICON} {SITE["phone"]}</a>
           </div>
-          <p class="cta__note">{c["note"]}</p>
         </div>
+        <form class="final__card" data-lead novalidate>
+          {form("e", topic=topic)}
+          <p class="form__status" role="status" aria-live="polite"></p>
+        </form>
       </div>
     </section>
 '''
@@ -291,6 +302,7 @@ PAGES_UPDATED = _PG["updated"]
 PRICES = {k: v.replace(" ", "\u00a0") for k, v in PRICES.items()}  # a price never wraps mid-number
 SERVICE_PAGES = {p["file"]: dict(p, title=p["title"].replace("\u00a0", " "), desc=p["desc"].replace("\u00a0", " "))
                  for p in fill(_PG)["pages"]}
+HOME = fill(load("home.json"))
 FOOT_SERVICES = [f for f, p in SERVICE_PAGES.items() if p["service"] != "web"]
 FOOT_SITES = [f for f, p in SERVICE_PAGES.items() if p["service"] == "web"]
 _GD = load("guides.json")
@@ -327,6 +339,11 @@ def service_graph(p, base, url):
             {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": plain(i["a"])}}
             for i in p["faq"]]},
     ]
+
+
+def home_faq():
+    """Motion questions live on the motion page, the homepage keeps the buying ones."""
+    return [i for i in load("faq.json")["items"] if "motion" not in i["q"].lower()]
 
 
 def guide_graph(g, base, url):
@@ -368,7 +385,7 @@ def seo(name, html):
                       "inLanguage": SITE["lang"], "publisher": {"@id": base + "#org"}})
         graph.append({"@type": "FAQPage", "@id": base + "#faq", "mainEntity": [
             {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": i["a"]}}
-            for i in load("faq.json")["items"]]})
+            for i in home_faq()]})
     if name in SERVICE_PAGES:
         graph += service_graph(SERVICE_PAGES[name], base, url)
     if name in GUIDES:
@@ -388,7 +405,7 @@ def build_crawl_files():
         f'<?xml version="1.0" encoding="UTF-8"?>{NL}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{NL}{urls}</urlset>{NL}',
         encoding="utf-8")
     (ROOT / "robots.txt").write_text(f"User-agent: *{NL}Allow: /{NL}{NL}Sitemap: {base}sitemap.xml{NL}", encoding="utf-8")
-    faq = "".join(f'### {i["q"]}{NL}{i["a"]}{NL}{NL}' for i in load("faq.json")["items"])
+    faq = "".join(f'### {i["q"]}{NL}{i["a"]}{NL}{NL}' for i in home_faq())
     services = "".join(f'- [{p["short"]}]({base}{f}): {p["desc"]}{NL}' for f, p in SERVICE_PAGES.items())
     (ROOT / "llms.txt").write_text(
         f'# {SITE["brand"]}{NL}{NL}> {SITE["footer"]["about"]} {SITE["footer"]["location"]}.{NL}{NL}'
@@ -419,13 +436,135 @@ SITE_TILES = {
 }
 
 
+def shot(slug, name, eager=False):
+    """A project's real desktop screen with its phone view on top."""
+    load_ = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    return (f'<img class="shot__desk" src="public/assets/work/{slug}.webp" width="960" height="600" alt="{name}" {load_} />'
+            f'<img class="shot__phone" src="public/assets/work/{slug}-m.webp" width="320" height="692" alt="" {load_} />')
+
+
+def home_hero():
+    h = load("sections.json")["hero"]
+    trust = "".join(f"<li>{TICK}<span>{x}</span></li>" for x in HOME["hero_trust"])
+    return f'''
+    <section class="hero hero--split band band--dark" data-nav-dark>
+      <div class="hero__field" aria-hidden="true"><span class="hero__mark hero__mark--a">{MARK}</span><span class="hero__grid"></span></div>
+      <div class="shell">
+        <div class="hero__inner" data-hero>
+          <p class="pill"><span class="pill__dot" aria-hidden="true"></span>{h["pill"]}</p>
+          <h1>{h["title"]} <span class="hero__channel">{h["title_channel"]}</span></h1>
+          <p class="hero__sub lead">{h["sub"]}</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" href="#calc">{HOME["hero_primary"]} <span class="btn__arrow">→</span></a>
+            <a class="btn btn--line-ink btn--lg" href="#works">{HOME["hero_secondary"]}</a>
+          </div>
+          <ul class="hero__trust">{trust}</ul>
+        </div>
+        <figure class="hero__shot shot">{shot("sapsan", "Sapsan Resort", True)}<figcaption>{HOME["hero_caption"]}</figcaption></figure>
+      </div>
+    </section>
+'''
+
+
+def show_card(slug, name, tag, body, live, topic, open_, want, more=""):
+    return f'''          <article class="show" data-reveal>
+            <a class="show__media shot shot--{slug}" href="{live}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">{shot(slug, name)}</a>
+            <div class="show__body">
+              <span class="work__tag">{tag}</span>
+              <h3>{name}</h3>
+              {body}
+              <div class="show__actions">
+                <button class="btn btn--primary" data-modal-open data-modal-topic="{topic}">{want}</button>
+                <a class="show__link" href="{live}" target="_blank" rel="noopener">{open_} ↗</a>
+              </div>{more}
+            </div>
+          </article>'''
+
+
+def home_works():
+    w = HOME["works"]
+    cards = NL.join(show_card(i["slug"], i["name"], i["place"], f'<p>{i["text"]}</p>', CASES[i["slug"]]["live"], i["topic"],
+                              w["open"], w["want"]) for i in w["items"])
+    return f'''
+    <section class="section band band--light" id="works">
+      <div class="shell">
+        <div class="head" data-reveal><h2>{w["title"]} <span class="tt">{w["title_2"]}</span></h2></div>
+        <div class="shows">
+{cards}
+        </div>
+        <a class="section-link" href="portfolio.html"><span>{w["all"]}</span><span class="arrow-loop">→</span></a>
+      </div>
+    </section>
+'''
+
+
+def site_pack():
+    s = HOME["site_pack"]
+    items = "".join(f"<li>{TICK}<span>{x}</span></li>" for x in s["items"])
+    return f'''          <article class="pkg" data-reveal>
+            <h3 class="pkg__title">{s["title"]}</h3>
+            <p class="pkg__price"><span class="pkg__amount">{PRICES["web"]}</span><span class="pkg__term">{PRICES["web_term"]}</span></p>
+            <ul class="checklist">{items}</ul>
+            <button class="btn btn--line btn--wide btn--lg pkg__cta" data-modal-open data-modal-topic="{s["topic"]}">{s["cta"]} <span class="btn__arrow">→</span></button>
+          </article>'''
+
+
+def home_calc():
+    c = HOME["calc"]
+    num = lambda p: f'data-price="{re.sub(chr(92) + "D", "", p)}" data-cur="{"usd" if "$" in p else "uah"}"'
+    base = NL.join(f'''              <label class="opt"><input type="radio" name="calc-base" value="{b["title"]}" {num(b["price"])} data-term="{b["term"]}"{" data-from" if b.get("from") else ""}{" checked" if b.get("on") else ""} />
+                <span class="opt__box"><span class="opt__title">{b["title"]}</span><span class="opt__text">{b["text"]}</span><span class="opt__price">{c["from"] + " " if b.get("from") else ""}{b["price"]}</span></span></label>''' for b in c["base"])
+    extra = NL.join(f'''              <label class="opt"><input type="checkbox" value="{b["title"]}" {num(b["price"])} />
+                <span class="opt__box"><span class="opt__title">{b["title"]}</span><span class="opt__text">{b["text"]}</span><span class="opt__price">+ {b["price"]}</span></span></label>''' for b in c["extra"])
+    on = next(b for b in c["base"] if b.get("on"))
+    return f'''
+    <section class="section band band--light" id="calc">
+      <div class="shell">
+        <div class="head" data-reveal><h2>{c["title"]} <span class="tt">{c["title_2"]}</span></h2></div>
+        <form class="calc" data-lead data-calc data-word-from="{c["from"]}" novalidate>
+          <div class="calc__opts">
+            <fieldset><legend>{c["step1"]}</legend><div class="opts">
+{base}
+            </div></fieldset>
+            <fieldset><legend>{c["step2"]}</legend><div class="opts">
+{extra}
+            </div></fieldset>
+          </div>
+          <div class="calc__sum">
+            <p class="calc__label">{c["total"]}</p>
+            <p class="calc__total" aria-live="polite"><strong data-total>{on["price"]}</strong><span data-term>{on["term"]}</span></p>
+            <input type="hidden" name="topic" value="{on["title"]}" />
+            <div class="field"><label for="cContact">Телефон або Telegram</label>
+              <input id="cContact" name="contact" type="text" autocomplete="tel" placeholder="+380… або @нік" minlength="5" required /></div>
+            <button class="btn btn--primary btn--wide btn--lg" type="submit">{c["cta"]} <span class="btn__arrow">→</span></button>
+            <p class="form__status" role="status" aria-live="polite"></p>
+            <p class="calc__note">{c["note"]}</p>
+          </div>
+        </form>
+      </div>
+    </section>
+'''
+
+
+def home_services():
+    s = HOME["services"]
+    items = [(i["page"], i["title"], i["text"], (HOME["calc"]["from"] + " " if i.get("from") else "") + i["price"]) for i in s["items"]]
+    return f'''
+    <section class="section band band--light rule" id="services">
+      <div class="shell"><div class="head" data-reveal><h2>{s["title"]} <span class="tt">{s["title_2"]}</span></h2></div></div>
+      <div class="shell shell--bleed"><div class="tiles tiles--3">
+{tiles(items)}
+      </div></div>
+    </section>
+'''
+
+
 def home_sites():
     items = [(f, SERVICE_PAGES[f]["short"], x, SERVICE_PAGES[f]["card"]["price"]) for f, x in SITE_TILES.items()]
     items.append(("stvorennya-saitiv.html", "Не знаєте, що обрати?", "Порівняйте всі варіанти та ціни на одній сторінці", "Порівняти"))
     return f'''
     <section class="section band band--light rule" id="sites">
-      <div class="shell"><div class="head" data-reveal><span class="tag">Види сайтів</span>
-        <h2>Який сайт вам потрібен? <span class="tt">Оберіть свій варіант.</span></h2></div></div>
+      <div class="shell"><div class="head" data-reveal><h2>{HOME["sites"]["title"]} <span class="tt">{HOME["sites"]["title_2"]}</span></h2></div></div>
       <div class="shell shell--bleed"><div class="tiles">
 {tiles(items)}
       </div></div>
@@ -437,8 +576,7 @@ def home_guides():
     items = [(f, g["short"], g["card"], "Читати") for f, g in list(GUIDES.items())[:4]]
     return f'''
     <section class="section band band--light rule" id="guides">
-      <div class="shell"><div class="head" data-reveal><span class="tag">Поради</span>
-        <h2>Розберіться перед замовленням. <span class="tt">Ціни та поради простими словами.</span></h2></div></div>
+      <div class="shell"><div class="head" data-reveal><h2>Розберіться перед замовленням. <span class="tt">Ціни та поради простими словами.</span></h2></div></div>
       <div class="shell shell--bleed"><div class="tiles">
 {tiles(items)}
       </div></div>
@@ -528,7 +666,7 @@ def build_guide(name):
       </div></div>
     </section>
 '''
-        + cta(SITE["cta"]["index"]) + "  </main>\n" + footer() + modal() + TAIL
+        + cta(g["topic"]) + "  </main>\n" + footer() + modal() + TAIL
     )
 
 
@@ -552,7 +690,7 @@ def build_hub():
       </div></div>
     </section>
 '''
-        + cta(SITE["cta"]["index"]) + "  </main>\n" + footer() + modal() + TAIL
+        + cta() + "  </main>\n" + footer() + modal() + TAIL
     )
 
 
@@ -563,14 +701,39 @@ def build_index():
                          "Лендінги, магазини, корпоративні сайти, SEO. Запуск за {web_term}. Київ і вся Україна."))
         + nav("index.html")
         + '\n  <main id="main">\n'
-        + part("hero.html") + part("strip.html")
-        + part("process.html") + part("bento.html") + part("system.html")
-        + part("mission.html")
-        + part("services.html") + home_sites() + part("pricing.html") + part("motion.html")
-        + part("stack.html") + part("leadmagnet.html") + part("after.html") + home_guides() + part("faq.html")
-        + cta(SITE["cta"]["index"])
+        + home_hero() + home_works() + part("pricing.html").replace("<!--site-pack-->", site_pack()) + home_calc()
+        + home_services() + part("bento.html") + home_sites() + part("after.html")
+        + home_guides() + part("faq.html")
+        + cta()
         + '  </main>\n' + footer() + modal() + TAIL
     )
+
+
+CASE_PAGE = {"ashad": "sait-dlya-salonu-krasy.html", "ferdinant": "internet-magazyn.html", "formulaoil": "sait-dlya-avtoservisu.html",
+             "sapsan": "sait-dlya-hoteliu.html", "jaydee": "landing.html"}
+
+
+def portfolio_body():
+    pf, w = load("portfolio.json"), HOME["works"]
+    cards = NL.join(show_card(
+        c["slug"], c["name"], c["tag"],
+        f'<dl class="case"><dt>Задача</dt><dd>{c["task"]}</dd><dt>Рішення</dt><dd>{c["solution"]}</dd><dt>Результат</dt><dd>{c["result"]}</dd></dl>',
+        c["live"], "Тільки сайт", w["open"], w["want"],
+        f'<a class="work__more" href="{CASE_PAGE[c["slug"]]}">{SERVICE_PAGES[CASE_PAGE[c["slug"]]]["short"]}: що входить і ціна</a>')
+        for c in pf["cases"] if not c.get("hidden") and c["slug"] in CASE_PAGE)
+    return f'''    <section class="page-head band band--dark" data-nav-dark>
+      <div class="shell"><div data-hero>
+        <h1>{pf["title"]} <span class="tt">{pf["title_2"]}</span></h1>
+        <p class="lead">{pf["lead"]}</p>
+      </div></div>
+    </section>
+    <section class="section band band--light">
+      <div class="shell"><div class="shows">
+{cards}
+          <a class="show show--yours" href="index.html#calc"><span class="show__plus" aria-hidden="true">+</span><strong>Тут може бути ваш сайт</strong><span>Порахуйте вартість за пів хвилини</span></a>
+      </div></div>
+    </section>
+'''
 
 
 def build_portfolio():
@@ -579,8 +742,8 @@ def build_portfolio():
              "Роботи SkyBreeze: сайти для бізнесу, e-commerce, медіакіти та лендинги "
              "з налаштованою рекламою Google Ads.")
         + nav("portfolio.html")
-        + '\n  <main id="main">\n' + part("portfolio.html")
-        + cta(SITE["cta"]["portfolio"])
+        + '\n  <main id="main">\n' + portfolio_body()
+        + cta()
         + '  </main>\n' + footer() + modal() + TAIL
     )
 
@@ -613,20 +776,19 @@ def build_service(name):
             <h3><button class="faq__q" aria-expanded="false" aria-controls="faq-a{i}" id="faq-q{i}">{q["q"]}<span class="faq__icon" aria-hidden="true"></span></button></h3>
             <div class="faq__a" id="faq-a{i}" role="region" aria-labelledby="faq-q{i}"><div><p>{q["a"]}</p></div></div>
           </div>''' for i, q in enumerate(p["faq"], 1))
-    cards = NL.join(f'''          <article class="work">
-            <div class="work__shot"><img src="public/assets/screenshots/sm/{c["slug"]}.webp" width="960" height="600" alt="{c["name"]} — проєкт SkyBreeze" loading="lazy" /></div>
-            <div class="work__body"><span class="work__tag">{c["tag"]}</span><h3>{c["name"]}</h3><p class="small">{c["result"]}</p>
-              <a class="work__live" href="{c["live"]}" target="_blank" rel="noopener">Дивитися сайт</a></div>
-          </article>''' for c in (CASES[x] for x in p["cases"] if x in CASES))
+    w = HOME["works"]
+    cards = NL.join(show_card(c["slug"], c["name"], c["tag"], f'<p>{c["result"]}</p>', c["live"], p["topic"], w["open"], w["want"])
+                    for c in (CASES[x] for x in p["cases"] if x in CASES))
     works = f'''
-    <section class="section band band--light rule">
-      <div class="shell"><div class="head"><h2>Приклади робіт</h2></div></div>
-      <div class="shell shell--bleed"><div class="works works--{len(p["cases"])}">
+    <section class="section band band--light rule" id="works">
+      <div class="shell"><div class="head"><h2>Приклади робіт</h2></div>
+        <div class="shows shows--{len(p["cases"])}">
 {cards}
-      </div></div>
-      <div class="shell"><a class="section-link" href="portfolio.html"><span>Усі роботи в портфоліо</span><span class="arrow-loop">→</span></a></div>
+        </div>
+        <a class="section-link" href="portfolio.html"><span>Усі роботи в портфоліо</span><span class="arrow-loop">→</span></a></div>
     </section>
 ''' if cards else ""
+    extra = part("motion.html") if name == "motion-design.html" else ""
     others = "".join(f'<a href="{f}">{o["short"]}</a>' for f, o in SERVICE_PAGES.items() if f != name)
     reads = "".join(f'<a href="{f}">{GUIDES[f]["short"]}</a>' for f in p.get("guides", []))
     c = p["card"]
@@ -672,7 +834,7 @@ def build_service(name):
         <p class="small muted-note">{t["note"]} Ціни актуальні на {_PG["updated_text"]} року.</p>
       </div>
     </section>
-
+{works}{extra}
     <section class="section band band--light rule">
       <div class="shell">
         <div class="prose">
@@ -690,7 +852,6 @@ def build_service(name):
         </ol>
       </div>
     </section>
-{works}
     <section class="section band band--light rule" id="faq">
       <div class="shell"><div class="head"><h2>Часті запитання</h2></div></div>
       <div class="shell shell--bleed">
@@ -702,7 +863,7 @@ def build_service(name):
         <nav class="related related--next" aria-label="Корисно прочитати"><span>Корисно прочитати:</span>{reads}</nav></div>
     </section>
 '''
-        + cta(SITE["cta"]["index"]) + "  </main>\n" + footer() + modal() + bar
+        + cta(p["topic"]) + "  </main>\n" + footer() + modal() + bar
     )
 
 
@@ -802,7 +963,7 @@ def build_contacts():
           <div data-reveal>
             <h2 class="h-sm">Залишити заявку</h2>
             <p class="small form-card__lead">Заповніть коротку форму — ми зв'яжемося та запропонуємо рішення.</p>
-            <form id="pageForm" novalidate>
+            <form id="pageForm" data-lead novalidate>
               {form("p", note=False)}
               <p class="form__status" id="pageFormStatus" role="status" aria-live="polite"></p>
             </form>

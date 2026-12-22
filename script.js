@@ -147,7 +147,7 @@
   /* ---------- 3b. Mobile action bar ---------- */
   var bar = document.getElementById('actionBar');
   if (bar) {
-    var closing = document.querySelector('.cta__panel');
+    var closing = document.querySelector('.final');
     var update = function () {
       var past = window.scrollY > window.innerHeight * 0.7;
       // stand down where the page makes the same offer full size
@@ -298,8 +298,6 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
 
-    var modalForm = document.getElementById('contactForm');
-    if (modalForm) bindForm(modalForm, document.getElementById('formStatus'));
   }
 
   /* ---------- 7. Forms ---------- */
@@ -345,8 +343,24 @@
     });
   }
 
-  var pageForm = document.getElementById('pageForm');
-  if (pageForm) bindForm(pageForm, document.getElementById('pageFormStatus'));
+  document.querySelectorAll('form[data-lead]').forEach(function (f) { bindForm(f, f.querySelector('.form__status')); });
+
+  /* ---------- 7a. Price calculator ---------- */
+  document.querySelectorAll('[data-calc]').forEach(function (calc) {
+    var total = calc.querySelector('[data-total]'), term = calc.querySelector('[data-term]:not(input)');
+    var fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0'); };
+    var recount = function () {
+      var base = calc.querySelector('[name="calc-base"]:checked'), sum = { uah: 0, usd: 0 };
+      var picked = [base].concat(Array.prototype.slice.call(calc.querySelectorAll('[type="checkbox"]:checked')));
+      picked.forEach(function (i) { sum[i.getAttribute('data-cur')] += +i.getAttribute('data-price'); });
+      var text = (base.hasAttribute('data-from') ? calc.getAttribute('data-word-from') + ' ' : '') + fmt(sum.uah) + '\u00a0₴' + (sum.usd ? ' + $' + sum.usd : '');
+      total.textContent = text;
+      term.textContent = base.getAttribute('data-term');
+      calc.querySelector('[name="topic"]').value = picked.map(function (i) { return i.value; }).join(' + ') + ' = ' + text;
+    };
+    calc.addEventListener('change', recount);
+    recount();
+  });
 
   /* Calls and Telegram taps are leads too: visible to GTM as a "contact_click" event. */
   document.addEventListener('click', function (e) {

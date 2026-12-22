@@ -346,7 +346,8 @@ write("pricing.html", f'''    <!-- ================= ПАКЕТИ ==============
 {head_block({"tag": pc["tag"], "title": pc["title"], "title_2": pc.get("title_2")})}
       </div>
       <div class="shell shell--bleed">
-        <div class="pkgs">
+        <div class="pkgs pkgs--3">
+<!--site-pack-->
 {chr(10).join(pkgs)}
         </div>
       </div>
@@ -452,7 +453,6 @@ write("motion.html", f'''    <!-- ================= MOTION У ДІЇ ===========
       </div>
 
       <div class="shell">
-{section_link("#panel-motion", mo["link"])}
       </div>
     </section>
 ''')
@@ -547,7 +547,7 @@ fq = load("faq.json")
 faq_rows = "\n".join(f'''          <div class="faq__item">
             <h3><button class="faq__q" aria-expanded="false" aria-controls="faq-a{i}" id="faq-q{i}">{it["q"]}<span class="faq__icon" aria-hidden="true"></span></button></h3>
             <div class="faq__a" id="faq-a{i}" role="region" aria-labelledby="faq-q{i}"><div><p>{it["a"]}</p></div></div>
-          </div>''' for i, it in enumerate(fq["items"], 1))
+          </div>''' for i, it in enumerate([x for x in fq["items"] if "motion" not in x["q"].lower()], 1))
 tt = f' <span class="tt">{fq["title_2"]}</span>' if fq.get("title_2") else ""
 write("faq.html", f'''    <!-- ================= FAQ ================= -->
     <section class="section band band--light rule" id="faq">
