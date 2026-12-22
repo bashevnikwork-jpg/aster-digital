@@ -291,7 +291,8 @@ def seo(name, html):
             {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": i["a"]}}
             for i in load("faq.json")["items"]]})
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
-    tags = (f'  <link rel="canonical" href="{url}" />{NL}'
+    verify = '  <meta name="google-site-verification" content="Z7uyYjRQ8F4qOd7Nu0nrORZaXLGE4guAdWhJu_nKBUA" />' + NL
+    tags = (verify if name == "index.html" else "") + (f'  <link rel="canonical" href="{url}" />{NL}'
             f'  <script type="application/ld+json">{ld}</script>{NL}')
     return html.replace("</head>", tags + "</head>", 1)
 
