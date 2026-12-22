@@ -266,6 +266,51 @@ def part(name):
     return (PARTS / name).read_text(encoding="utf-8")
 
 
+PAGE_PATHS = {"index.html": "", "portfolio.html": "portfolio.html", "contacts.html": "contacts.html"}
+
+
+def seo(name, html):
+    """Canonical, per-page og:url and structured data for indexable pages."""
+    if name not in PAGE_PATHS:
+        return html
+    base = f'https://{SITE["domain"]}/'
+    url = base + PAGE_PATHS[name]
+    html = html.replace(f'<meta property="og:url" content="{base}" />',
+                        f'<meta property="og:url" content="{url}" />', 1)
+    graph = [{
+        "@type": "ProfessionalService", "@id": base + "#org", "name": SITE["brand"], "url": base,
+        "logo": base + "public/icon-512.png", "image": base + "public/brand/og.png",
+        "description": SITE["footer"]["about"], "telephone": SITE["phone_href"], "email": SITE["email"],
+        "address": {"@type": "PostalAddress", "addressLocality": "Київ", "addressCountry": "UA"},
+        "areaServed": {"@type": "Country", "name": "Україна"}, "sameAs": [SITE["telegram_url"]],
+    }]
+    if name == "index.html":
+        graph.append({"@type": "WebSite", "@id": base + "#website", "url": base, "name": SITE["brand"],
+                      "inLanguage": SITE["lang"], "publisher": {"@id": base + "#org"}})
+        graph.append({"@type": "FAQPage", "@id": base + "#faq", "mainEntity": [
+            {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": i["a"]}}
+            for i in load("faq.json")["items"]]})
+    ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
+    tags = (f'  <link rel="canonical" href="{url}" />{NL}'
+            f'  <script type="application/ld+json">{ld}</script>{NL}')
+    return html.replace("</head>", tags + "</head>", 1)
+
+
+def build_crawl_files():
+    base = f'https://{SITE["domain"]}/'
+    urls = "".join(f"  <url><loc>{base}{p}</loc></url>{NL}" for p in PAGE_PATHS.values())
+    (ROOT / "sitemap.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?>{NL}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{NL}{urls}</urlset>{NL}',
+        encoding="utf-8")
+    (ROOT / "robots.txt").write_text(f"User-agent: *{NL}Allow: /{NL}{NL}Sitemap: {base}sitemap.xml{NL}", encoding="utf-8")
+    faq = "".join(f'### {i["q"]}{NL}{i["a"]}{NL}{NL}' for i in load("faq.json")["items"])
+    (ROOT / "llms.txt").write_text(
+        f'# {SITE["brand"]}{NL}{NL}> {SITE["footer"]["about"]} {SITE["footer"]["location"]}.{NL}{NL}'
+        f'## Сторінки{NL}- [Головна]({base}){NL}- [Портфоліо]({base}portfolio.html){NL}- [Контакти]({base}contacts.html){NL}{NL}'
+        f'## Контакти{NL}- Телефон: {SITE["phone"]}{NL}- Email: {SITE["email"]}{NL}- Telegram: {SITE["telegram_url"]}{NL}{NL}'
+        f'## Часті запитання{NL}{NL}{faq}', encoding="utf-8")
+
+
 def build_index():
     return (
         head("SkyBreeze — Створення сайтів та Google Ads для бізнесу",
@@ -415,5 +460,6 @@ if __name__ == "__main__":
                           ("portfolio.html", build_portfolio),
                           ("contacts.html", build_contacts),
                           ("thanks.html", build_thanks)):
-        (ROOT / name).write_text(builder(), encoding="utf-8")
+        (ROOT / name).write_text(seo(name, builder()), encoding="utf-8")
         print("wrote", name)
+    build_crawl_files()
