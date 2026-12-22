@@ -10,20 +10,24 @@ so it can be driven from Google Drive — see sync_drive.py and CONTENT-EDITING.
 """
 
 import json
+import os
 import pathlib
 import re
+import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from siteload import load  # content loader with code-level overrides
+from siteload import LANG, SEEN, load, ui  # content loader with code-level overrides
 
 ROOT = pathlib.Path(__file__).parent
-PARTS = ROOT / "parts"
+PARTS = ROOT / "parts" / ("ru" if LANG == "ru" else "")
+OUT = ROOT / ("ru" if LANG == "ru" else "")
+PRE = "ru/" if LANG == "ru" else ""
 CONTENT = ROOT / "content"
 NL = "\n"
 
 
-SITE = load("site.json")
+SITE = dict(load("site.json"), lang=LANG)
 GTM_ID = SITE["gtm_id"]
 
 # The brand mark: two rounded parallelograms split by a diagonal negative-space
@@ -98,6 +102,18 @@ def head(title, desc, extra=""):
 ''')
 
 
+def lang_switch(current):
+    """UA / RU links to the same page in the other language."""
+    page = "" if current == "index.html" else current
+    if LANG == "ru":
+        uk, ru = "../" + page, page or "./"
+    else:
+        uk, ru = page or "./", "ru/" + page
+    on = ' aria-current="true"'
+    return (f'<div class="lang" role="group" aria-label="Мова сайту"><a href="{uk}" hreflang="uk" lang="uk"{on if LANG == "uk" else ""}>UA</a>'
+            f'<a href="{ru}" hreflang="ru" lang="ru"{on if LANG == "ru" else ""}>RU</a></div>')
+
+
 def nav(current):
     links, sheet = [], []
     for item in SITE["nav"]:
@@ -122,6 +138,7 @@ def nav(current):
       </nav>
 
       <div class="nav__right">
+        {lang_switch(current)}
         <a class="nav__phone" href="tel:{phone_href}" aria-label="Зателефонувати {phone}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3h3l1.5 4-2 1.4a12 12 0 0 0 5.6 5.6L16 12l4 1.5v3a2 2 0 0 1-2.2 2A16.8 16.8 0 0 1 3 6.2 2 2 0 0 1 5 4z"/></svg><span>{phone}</span>
         </a>
@@ -333,7 +350,7 @@ def service_graph(p, base, url):
          "description": plain(p["lead"]), "url": url, "provider": {"@id": base + "#org"},
          "areaServed": {"@type": "Country", "name": "Україна"}, "offers": offers},
         {"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Головна", "item": base},
+            {"@type": "ListItem", "position": 1, "name": "Головна", "item": base + PRE},
             {"@type": "ListItem", "position": 2, "name": p["short"], "item": url}]},
         {"@type": "FAQPage", "@id": url + "#faq", "mainEntity": [
             {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": plain(i["a"])}}
@@ -354,8 +371,8 @@ def guide_graph(g, base, url):
          "datePublished": g.get("published", _GD["published"]), "dateModified": g.get("updated", _GD["updated"]),
          "author": {"@id": base + "#org"}, "publisher": {"@id": base + "#org"}},
         {"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Головна", "item": base},
-            {"@type": "ListItem", "position": 2, "name": "Поради", "item": base + HUB},
+            {"@type": "ListItem", "position": 1, "name": "Головна", "item": base + PRE},
+            {"@type": "ListItem", "position": 2, "name": "Поради", "item": base + PRE + HUB},
             {"@type": "ListItem", "position": 3, "name": g["short"], "item": url}]},
         {"@type": "FAQPage", "@id": url + "#faq", "mainEntity": [
             {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": plain(i["a"])}}
@@ -368,7 +385,7 @@ def seo(name, html):
     if name not in PAGE_PATHS:
         return html
     base = f'https://{SITE["domain"]}/'
-    url = base + PAGE_PATHS[name]
+    url = base + PRE + PAGE_PATHS[name]
     html = html.replace(f'<meta property="og:url" content="{base}" />',
                         f'<meta property="og:url" content="{url}" />', 1)
     graph = [{
@@ -393,23 +410,31 @@ def seo(name, html):
         html = html.replace('<meta property="og:type" content="website" />', '<meta property="og:type" content="article" />', 1)
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
     verify = '  <meta name="google-site-verification" content="Z7uyYjRQ8F4qOd7Nu0nrORZaXLGE4guAdWhJu_nKBUA" />' + NL
-    tags = (verify if name == "index.html" else "") + (f'  <link rel="canonical" href="{url}" />{NL}'
+    tags = (verify if name == "index.html" and LANG == "uk" else "") + (f'  <link rel="canonical" href="{url}" />{NL}'
+            f'  <link rel="alternate" hreflang="uk" href="{base}{PAGE_PATHS[name]}" />{NL}'
+            f'  <link rel="alternate" hreflang="ru" href="{base}ru/{PAGE_PATHS[name]}" />{NL}'
+            f'  <link rel="alternate" hreflang="x-default" href="{base}{PAGE_PATHS[name]}" />{NL}'
+            f'  <meta property="og:locale" content="{"ru_UA" if LANG == "ru" else "uk_UA"}" />{NL}'
             f'  <script type="application/ld+json">{ld}</script>{NL}')
     return html.replace("</head>", tags + "</head>", 1)
 
 
 def build_crawl_files():
     base = f'https://{SITE["domain"]}/'
-    urls = "".join(f"  <url><loc>{base}{p}</loc><lastmod>{_GD['updated'] if p in GUIDES else PAGES_UPDATED}</lastmod></url>{NL}" for p in PAGE_PATHS.values())
+    def entry(p, pre):
+        mod = _GD["updated"] if p in GUIDES else PAGES_UPDATED
+        alt = "".join(f'<xhtml:link rel="alternate" hreflang="{h}" href="{base}{x}{p}"/>' for h, x in (("uk", ""), ("ru", "ru/"), ("x-default", "")))
+        return f"  <url><loc>{base}{pre}{p}</loc><lastmod>{mod}</lastmod>{alt}</url>{NL}"
+    urls = "".join(entry(p, pre) for pre in ("", "ru/") for p in PAGE_PATHS.values())
     (ROOT / "sitemap.xml").write_text(
-        f'<?xml version="1.0" encoding="UTF-8"?>{NL}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{NL}{urls}</urlset>{NL}',
+        f'<?xml version="1.0" encoding="UTF-8"?>{NL}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">{NL}{urls}</urlset>{NL}',
         encoding="utf-8")
     (ROOT / "robots.txt").write_text(f"User-agent: *{NL}Allow: /{NL}{NL}Sitemap: {base}sitemap.xml{NL}", encoding="utf-8")
     faq = "".join(f'### {i["q"]}{NL}{i["a"]}{NL}{NL}' for i in home_faq())
     services = "".join(f'- [{p["short"]}]({base}{f}): {p["desc"]}{NL}' for f, p in SERVICE_PAGES.items())
     (ROOT / "llms.txt").write_text(
         f'# {SITE["brand"]}{NL}{NL}> {SITE["footer"]["about"]} {SITE["footer"]["location"]}.{NL}{NL}'
-        f'## Сторінки{NL}- [Головна]({base}){NL}- [Портфоліо]({base}portfolio.html){NL}- [Контакти]({base}contacts.html){NL}{NL}'
+        f'## Сторінки{NL}- [Головна]({base}){NL}- [Портфоліо]({base}portfolio.html){NL}- [Контакти]({base}contacts.html){NL}- [Русская версия]({base}ru/){NL}{NL}'
         f'## Послуги{NL}{services}{NL}'
         f'## Поради{NL}' + "".join(f'- [{g["h1"]}]({base}{f}): {g["desc"]}{NL}' for f, g in GUIDES.items()) + NL +
         f'## Контакти{NL}- Телефон: {SITE["phone"]}{NL}- Email: {SITE["email"]}{NL}- Telegram: {SITE["telegram_url"]}{NL}{NL}'
@@ -739,8 +764,7 @@ def portfolio_body():
 def build_portfolio():
     return (
         head("Портфоліо: приклади сайтів для бізнесу — SkyBreeze",
-             "Роботи SkyBreeze: сайти для бізнесу, e-commerce, медіакіти та лендинги "
-             "з налаштованою рекламою Google Ads.")
+             "Приклади сайтів SkyBreeze: автосервіс, барбершопи, база відпочинку, медіакіт. Задача, рішення і посилання на живий сайт у кожному проєкті.")
         + nav("portfolio.html")
         + '\n  <main id="main">\n' + portfolio_body()
         + cta()
@@ -834,7 +858,7 @@ def build_service(name):
         <p class="small muted-note">{t["note"]} Ціни актуальні на {_PG["updated_text"]} року.</p>
       </div>
     </section>
-{works}{extra}
+{extra}{works}
     <section class="section band band--light rule">
       <div class="shell">
         <div class="prose">
@@ -974,8 +998,7 @@ def build_contacts():
 '''
     return (
         head("Контакти: замовити сайт або рекламу — SkyBreeze",
-             "Напишіть SkyBreeze: безкоштовна консультація, аналіз ніші та розрахунок "
-             "вартості сайту й Google Ads.")
+             "Контакти SkyBreeze: телефон, Telegram і форма заявки. Безкоштовно проаналізуємо нішу та порахуємо вартість сайту й Google Ads. Київ і вся Україна.")
         + nav("contacts.html")
         + '\n  <main id="main">\n' + body + '  </main>\n'
         + footer() + modal() + TAIL
@@ -993,6 +1016,22 @@ if __name__ == "__main__":
         html = seo(name, builder())
         # link to "/" rather than its duplicate address /index.html
         html = html.replace('href="index.html"', 'href="./"').replace('href="index.html#', 'href="./#')
-        (ROOT / name).write_text(html, encoding="utf-8")
-        print("wrote", name)
-    build_crawl_files()
+        if LANG == "ru":
+            html = ui(html)
+            html = re.sub(r'(href|src)="(public/|styles\.css|script\.js)', r'\1="../\2', html)
+        OUT.mkdir(exist_ok=True)
+        (OUT / name).write_text(html, encoding="utf-8")
+        print("wrote", PRE + name)
+    if LANG == "uk":
+        build_crawl_files()
+        # the Russian copy is the same build with content/ru.json applied
+        env = dict(os.environ, SITE_LANG="ru", PYTHONUTF8="1")
+        for step in ("parts.py", "build.py"):
+            subprocess.run([sys.executable, str(ROOT / step)], env=env, check=True)
+    else:
+        text = "".join((OUT / n).read_text(encoding="utf-8") for n in [p.name for p in OUT.glob("*.html")]).replace("\u00a0", " ")
+        missing = [t for t in SEEN if fill(t).replace("\u00a0", " ") in text]
+        if missing:
+            print(f"  ! no Russian translation for {len(missing)} strings (content/ru.json)")
+            if os.environ.get("RU_DUMP"):
+                pathlib.Path(os.environ["RU_DUMP"]).write_text(json.dumps(missing, ensure_ascii=False, indent=0), encoding="utf-8")

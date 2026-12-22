@@ -19,7 +19,9 @@ content/_overrides.json shape — per file, dotted paths (numbers index lists):
 """
 
 import json
+import os
 import pathlib
+import re
 
 CONTENT = pathlib.Path(__file__).parent / "content"
 
@@ -45,6 +47,65 @@ def _overrides():
         return {}
 
 
+LANG = os.environ.get("SITE_LANG", "uk")
+_NUM = re.compile(r"\d[\d\u00a0 ]*\d|\d")
+_RU = {}
+SEEN = {}          # every Ukrainian string asked for while building the Russian pages
+if LANG == "ru":
+    _RU = json.loads((CONTENT / "ru.json").read_text(encoding="utf-8")) if (CONTENT / "ru.json").exists() else {}
+
+
+def _key(t):
+    """Numbers are taken out, so a changed price does not lose its translation."""
+    return _NUM.sub("#", t.replace("\u2060", "").replace("\u00a0", " ")).strip()
+
+
+def _compile(src, dst):
+    nums = [m.group().replace("\u00a0", " ") for m in _NUM.finditer(src)]
+    used = set()
+
+    def slot(m):
+        v = m.group().replace("\u00a0", " ")
+        for i, n in enumerate(nums):
+            if n == v and i not in used:
+                used.add(i)
+                return "\x00%d\x00" % i
+        return m.group()
+    return _NUM.sub(slot, dst)
+
+
+_TABLE = {_key(k): _compile(k, v) for k, v in _RU.get("strings", {}).items()}
+
+
+def tr(t):
+    """Ukrainian -> Russian by content/ru.json; unknown strings stay as they are and are reported."""
+    if LANG != "ru" or not isinstance(t, str) or not re.search("[а-яіїєґ]", t, re.I):
+        return t
+    hit = _TABLE.get(_key(t))
+    if hit is None:
+        SEEN[t] = 1
+        return t
+    nums = [m.group() for m in _NUM.finditer(t)]
+    return re.sub("\x00(\\d+)\x00", lambda m: nums[int(m.group(1))], hit)
+
+
+def _walk(v):
+    if isinstance(v, str):
+        return tr(v)
+    if isinstance(v, list):
+        return [_walk(i) for i in v]
+    if isinstance(v, dict):
+        return {k: (i if k == "_help" else _walk(i)) for k, i in v.items()}
+    return v
+
+
+def ui(html):
+    """Fixed interface words that live in build.py / parts.py."""
+    for k in sorted(_RU.get("ui", {}), key=len, reverse=True):
+        html = html.replace(k, _RU["ui"][k])
+    return html
+
+
 def load(name):
     data = json.loads((CONTENT / name).read_text(encoding="utf-8"))
     for path, value in (_overrides().get(name) or {}).items():
@@ -52,4 +113,4 @@ def load(name):
             _set_path(data, path, value)
         except Exception:
             pass  # a stale/bad override must never break the build
-    return data
+    return _walk(data) if LANG == "ru" else data

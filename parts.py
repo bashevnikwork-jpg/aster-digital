@@ -7,6 +7,7 @@ Drive (see sync_drive.py). This file owns structure and markup only.
 """
 
 import json
+import os
 import pathlib
 import sys
 
@@ -15,6 +16,9 @@ from siteload import load  # content loader with code-level overrides
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "parts"
+if os.environ.get("SITE_LANG") == "ru":
+    OUT = OUT / "ru"
+OUT.mkdir(exist_ok=True)
 CONTENT = ROOT / "content"
 OUT.mkdir(exist_ok=True)
 

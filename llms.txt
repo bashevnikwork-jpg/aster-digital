@@ -6,6 +6,7 @@
 - [Головна](https://skybreeze.agency/)
 - [Портфоліо](https://skybreeze.agency/portfolio.html)
 - [Контакти](https://skybreeze.agency/contacts.html)
+- [Русская версия](https://skybreeze.agency/ru/)
 
 ## Послуги
 - [Створення сайтів](https://skybreeze.agency/stvorennya-saitiv.html): Розробка сайту під ключ — 4 980 ₴, разом із Google Ads — 9 999 ₴. Фіксована ціна до старту, запуск за 3–7 днів. Лендінги, магазини, візитки. Уся Україна.

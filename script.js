@@ -303,6 +303,10 @@
   /* ---------- 7. Forms ---------- */
   /* Leads go through the SkyBreeze relay Worker: the Telegram bot token lives in
      the Worker's secrets, never on the site. Source: worker/telegram-proxy.js. */
+  var RU = document.documentElement.lang === 'ru';
+  var T = RU
+    ? { sending: 'Отправляем заявку…', failed: 'Не удалось отправить. Напишите или позвоните нам:' }
+    : { sending: 'Надсилаємо заявку…', failed: 'Не вдалося надіслати. Напишіть або зателефонуйте нам:' };
   var LEAD_ENDPOINT = 'https://skybreeze-lead.skybreeze-agency.workers.dev';
 
   /* Resolves only when the relay confirms delivery. Telegram's Markdown breaks on a
@@ -328,17 +332,17 @@
       form.setAttribute('data-busy', '');
       var btn = form.querySelector('[type="submit"]');
       if (btn) btn.disabled = true;
-      if (status) status.textContent = 'Надсилаємо заявку…';
+      if (status) status.textContent = T.sending;
       var contact = (form.querySelector('[name="contact"]') || {}).value || '—';
       var topic   = (form.querySelector('[name="topic"]')   || {}).value || '—';
-      var page    = window.location.pathname.split('/').pop() || 'index.html';
+      var page    = (RU ? 'ru/' : '') + (window.location.pathname.split('/').pop() || 'index.html');
       sendToTelegram(contact, topic, page).then(function () {
         try { sessionStorage.setItem('skybreeze:lead', String(Date.now())); } catch (err) { /* private mode */ }
         window.location.href = 'thanks.html';
       }).catch(function () {
         form.removeAttribute('data-busy');
         if (btn) btn.disabled = false;
-        if (status) status.innerHTML = 'Не вдалося надіслати. Напишіть нам у <a href="https://t.me/SkyBreezePR" target="_blank" rel="noopener">Telegram</a> або зателефонуйте: <a href="tel:+380689239682">+380 68 923 96 82</a>.';
+        if (status) status.innerHTML = T.failed + ' <a href="https://t.me/SkyBreezePR" target="_blank" rel="noopener">Telegram</a>, <a href="tel:+380689239682">+380 68 923 96 82</a>.';
       });
     });
   }
