@@ -1057,6 +1057,8 @@ strong, .em { color: var(--text); font-weight: 600; }
   .guide-offer .page-head__actions { width: 100%; }
   .prose__block .ptable th, .prose__block .ptable td { padding: 0; }
 }
+/* tablets: tables in guides do not fit next to the heading */
+@media (max-width: 1024px) { .prose__block { grid-template-columns: minmax(0, 1fr); } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 700px) { .pill { flex-wrap: nowrap; } }
 
