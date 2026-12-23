@@ -1042,6 +1042,7 @@ strong, .em { color: var(--text); font-weight: 600; }
 .prose__block .ptable th, .prose__block .ptable td { padding: 14px 18px; }
 .prose__block .ptable tbody tr:first-child td { font-weight: 400; }
 .prose__block .prose__note { font-size: 0.875rem; }
+.prose__block .shot--link { margin: 24px 0 clamp(44px, 6vw, 64px); max-width: 44rem; background: none; }
 .guide-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; }
 .guide-offer .offer__price { margin-bottom: 8px; padding-bottom: 0; border: 0; }
 .guide-offer__more a, .work__more { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 4px; }

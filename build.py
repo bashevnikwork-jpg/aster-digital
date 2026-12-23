@@ -635,6 +635,9 @@ def build_guide(name):
     blocks, n = [], 1
     for s in g["sections"]:
         body = "".join(f"<p>{x}</p>" for x in s.get("p", []))
+        if s.get("shot"):  # a project from the portfolio, linked to the live site
+            k = CASES[s["shot"]]
+            body += f'<a class="shot shot--link" href="{k["live"]}" target="_blank" rel="noopener">{shot(k["slug"], k["name"])}</a>'
         if s.get("table"):
             body += table_html(s["table"])
         if s.get("ol"):
