@@ -1,0 +1,18 @@
+# GitHub Pages (Jekyll) settings for skybreeze.agency.
+# Keeps build sources off the live site. Without this, Pages publishes the
+# section fragments in parts/ (e.g. /parts/hero.html) and turns the .md notes
+# into pages (/CONTENT-EDITING.html, /worker/). They have no canonical and
+# repeat the home page, so Google flags them as duplicates.
+exclude:
+  - parts
+  - content
+  - worker
+  - CONTENT-EDITING.md
+  - MOTION-ASSETS.md
+  - build.py
+  - parts.py
+  - siteload.py
+  - sync_drive.py
+  - export_sheet_template.py
+  - export_sheet_xlsx.py
+  - __pycache__
