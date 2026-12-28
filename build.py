@@ -961,6 +961,45 @@ def build_thanks():
     )
 
 
+def build_404():
+    """GitHub Pages serves /404.html for every missing address, at any depth, in both languages.
+    So all links and assets here are root-relative, and the page offers both language versions."""
+    body = '''
+    <section class="thanks band band--dark" data-nav-dark>
+      <div class="shell">
+        <div class="thanks__inner" data-hero>
+          <span class="tag">Помилка 404</span>
+          <h1>Сторінку не знайдено <span class="tt">Можливо, адреса змінилася.</span></h1>
+          <p class="lead">
+            Перевірте адресу або перейдіть на головну. Якщо шукали щось конкретне, напишіть нам, підкажемо.
+            <br><span lang="ru">Страница не найдена. Перейдите на <a href="/ru/">русскую версию сайта</a>.</span>
+          </p>
+          <div class="thanks__actions">
+            <a class="btn btn--primary btn--lg" href="/">На головну <span class="btn__arrow">→</span></a>
+            <a class="btn btn--line-ink btn--lg" href="/portfolio.html">Портфоліо <span class="btn__arrow">→</span></a>
+            <a class="btn btn--line-ink btn--lg" href="/contacts.html">Контакти <span class="btn__arrow">→</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+'''
+    html = (
+        head("Сторінку не знайдено — SkyBreeze",
+             "Такої сторінки немає на сайті SkyBreeze. Перейдіть на головну, у портфоліо або напишіть нам.",
+             extra='  <meta name="robots" content="noindex" />\n')
+        + nav("404.html")
+        + '\n  <main id="main">\n' + body + '  </main>\n'
+        + footer() + modal() + TAIL
+    )
+    # there is no /ru/404.html, so the language switch points to both home pages
+    html = re.sub(r'<div class="lang"[^>]*>.*?</div>',
+                  '<div class="lang" role="group" aria-label="Мова сайту"><a href="/" hreflang="uk" lang="uk" aria-current="true">UA</a>'
+                  '<a href="/ru/" hreflang="ru" lang="ru">RU</a></div>', html, count=1, flags=re.S)
+    # relative links break on deep missing addresses (/ru/a/b), so make them root-relative
+    html = re.sub(r'(href|src)="(?!/|#|https?:|tel:|mailto:|data:|javascript:)(?:\./)?', r'\1="/', html)
+    return html.replace('href="/index.html', 'href="/')
+
+
 def build_contacts():
     body = f'''
     <section class="page-head band band--dark" data-nav-dark>
@@ -1030,6 +1069,8 @@ if __name__ == "__main__":
         (OUT / name).write_text(html, encoding="utf-8")
         print("wrote", PRE + name)
     if LANG == "uk":
+        (OUT / "404.html").write_text(build_404(), encoding="utf-8")
+        print("wrote 404.html")
         build_crawl_files()
         # the Russian copy is the same build with content/ru.json applied
         env = dict(os.environ, SITE_LANG="ru", PYTHONUTF8="1")
